@@ -1,0 +1,250 @@
+// A Home e a tela de treino consultam a mesma ficha neste navegador.
+const chaveFicha = "periodx.ficha.v1";
+
+// Os modelos só preenchem um catálogo novo. A leitura de registros usa os IDs salvos.
+const modelosDeTreino = [
+  { id: "costas", nome: "Costas e Bíceps", movimentos: [
+    ["puxada-alta", "Puxada alta"],
+    ["remada-cavalinho", "Remada cavalinho máquina"],
+    ["remada-unilateral", "Remada máquina unilateral"],
+    ["puxada-triangulo", "Puxada frente triângulo"],
+    ["crucifixo-invertido", "Crucifixo invertido máquina"],
+    ["rosca-direta", "Rosca direta com halter"],
+    ["rosca-martelo", "Rosca martelo na polia"]
+  ] },
+  { id: "peito", nome: "Peito e Tríceps", movimentos: [
+    ["flexao", "Flexão de braços"],
+    ["triceps-polia", "Tríceps na polia com barra"]
+  ] },
+  { id: "pernas", nome: "Pernas", movimentos: [
+    ["agachamento", "Agachamento com halter"],
+    ["extensora", "Cadeira extensora"]
+  ] }
+];
+
+function criarSerie() {
+  return { carga: "", reps: "", concluida: false };
+}
+
+function fichaDoModelo({ id, nome, movimentos }) {
+  return {
+    id, nome, atual: null,
+    exercicios: movimentos.map(([guiaId, nomeExercicio]) => ({
+      id: guiaId, guiaId, nome: nomeExercicio, series: Array.from({ length: 3 }, criarSerie)
+    }))
+  };
+}
+
+const modeloFichaInicial = fichaDoModelo(modelosDeTreino[0]);
+
+function planoDaFicha(ficha) {
+  return ficha?.proximoPlano ?? ficha;
+}
+
+// Valida tudo que será consumido pelas telas antes de aceitar o armazenamento.
+function textoValido(valor) {
+  return typeof valor === "string" && valor.trim().length > 0;
+}
+
+function normalizarNome(nome) {
+  return nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+// O registro local só contém classificação. Mídias próprias continuam validadas na ficha.
+function validarPersonalizados(itens) {
+  if (itens === undefined) return;
+  if (!Array.isArray(itens)) throw new Error("Biblioteca personalizada inválida");
+  const ids = new Set();
+  const nomes = new Set();
+  const campos = new Set(["id", "nome", "grupo", "equipamento", "unilateral", "custom"]);
+  for (const item of itens) {
+    if (!item || item.custom !== true || typeof item.id !== "string" ||
+        !/^custom-[a-zA-Z0-9-]+$/.test(item.id) || ids.has(item.id) ||
+        typeof item.unilateral !== "boolean" || Object.keys(item).some(campo => !campos.has(campo)) ||
+        [item.nome, item.grupo, item.equipamento].some(valor => !textoValido(valor) || valor.length > 100)) {
+      throw new Error("Exercício personalizado inválido");
+    }
+    const nome = normalizarNome(item.nome);
+    if (nomes.has(nome)) throw new Error("Nome personalizado repetido");
+    nomes.add(nome);
+    ids.add(item.id);
+  }
+  return ids;
+}
+
+function validarHistorico(historico) {
+  if (historico === undefined) return;
+  if (!Array.isArray(historico)) throw new Error("Histórico inválido");
+  for (const sessao of historico) {
+    if (!sessao || !textoValido(sessao.nome) ||
+        typeof sessao.fim !== "string" || !Number.isFinite(Date.parse(sessao.fim)) ||
+        !Number.isFinite(sessao.volume) || sessao.volume < 0 ||
+        [sessao.duracaoMs, sessao.ativoMs, sessao.descansoMs, sessao.pausasMs, sessao.ociosoMs].some(
+          tempo => tempo !== undefined && !milissegundosValidos(tempo)) ||
+        !Array.isArray(sessao.exercicios) || !sessao.exercicios.length) {
+      throw new Error("Sessão inválida");
+    }
+    const ids = new Set();
+    for (const ex of sessao.exercicios) {
+      if (!ex || !textoValido(ex.id) || ids.has(ex.id) || !textoValido(ex.nome) ||
+          !Array.isArray(ex.series) || !ex.series.length) throw new Error("Registro inválido");
+      ids.add(ex.id);
+      const numeros = new Set();
+      for (const serie of ex.series) {
+        if (!serie || !Number.isSafeInteger(serie.numero) || serie.numero < 1 ||
+            numeros.has(serie.numero) || typeof serie.carga !== "string" ||
+            !/^\d+([.,]\d+)?$/.test(serie.carga.trim()) ||
+            !Number.isFinite(Number(serie.carga.replace(",", "."))) ||
+            !Number.isSafeInteger(serie.reps) || serie.reps < 1) {
+          throw new Error("Série histórica inválida");
+        }
+        numeros.add(serie.numero);
+      }
+    }
+  }
+}
+
+// Uma edição durante o treino fica vinculada à próxima sessão da mesma ficha.
+function aplicarPlanoAposSessao(fichaEncerrada) {
+  const { proximoPlano, ...ficha } = fichaEncerrada;
+  if (!proximoPlano) return fichaEncerrada;
+  return { ...ficha, nome: proximoPlano.nome, exercicios: proximoPlano.exercicios };
+}
+
+function repeticoesValidas(faixa) {
+  return faixa === undefined || (faixa && Number.isSafeInteger(faixa.min) && faixa.min > 0 &&
+    Number.isSafeInteger(faixa.max) && faixa.max >= faixa.min);
+}
+
+function validarExercicios(dados) {
+  const ids = new Set();
+  if (!dados || !textoValido(dados.nome) ||
+      !Array.isArray(dados.exercicios) || !dados.exercicios.length ||
+      !dados.exercicios.every(ex => {
+        if (!ex || !textoValido(ex.id) || ids.has(ex.id)) return false;
+        ids.add(ex.id);
+        // Imagens próprias são somente dados locais de formatos raster.
+        if (ex.imagem != null && (typeof ex.imagem !== "string" ||
+            !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(ex.imagem))) return false;
+        return textoValido(ex.nome) && (ex.guiaId == null || textoValido(ex.guiaId)) &&
+          repeticoesValidas(ex.repeticoes) && Array.isArray(ex.series) && ex.series.length > 0 &&
+          ex.series.every(s => s && typeof s.carga === "string" &&
+            typeof s.reps === "string" && typeof s.concluida === "boolean");
+      })) throw new Error("Ficha inválida");
+  return ids;
+}
+
+function validarFicha(dados) {
+  const ids = validarExercicios(dados);
+  if (dados.proximoPlano !== undefined) {
+    if (dados.atual == null) throw new Error("Plano futuro sem sessão aberta");
+    validarExercicios(dados.proximoPlano);
+    if (dados.proximoPlano.exercicios.some(ex => ex.series.some(s => s.carga || s.reps || s.concluida))) {
+      throw new Error("O plano futuro contém séries já preenchidas");
+    }
+  }
+  if (dados.atual != null && !ids.has(dados.atual)) throw new Error("Exercício atual inválido");
+  if (dados.cronometros !== undefined && (dados.atual == null ||
+      !cronometrosValidos(dados.cronometros) || dados.cronometros.fase === "finalizada")) {
+    throw new Error("Cronômetros inválidos");
+  }
+  validarHistorico(dados.historico);
+  return dados;
+}
+
+function validarCatalogo(dados) {
+  if (!dados || typeof dados !== "object" || Array.isArray(dados)) throw new Error("Catálogo inválido");
+  if (dados.preferencias !== undefined && !validarPreferencias(dados.preferencias)) {
+    throw new Error("Preferências de treino inválidas");
+  }
+  // Apenas a ausência da propriedade identifica o formato antigo.
+  if (!Object.hasOwn(dados, "treinos")) {
+    return { treinoDiaId: "costas", treinos: [{ ...validarFicha(dados), id: "costas" }] };
+  }
+  if (!Array.isArray(dados.treinos) || !dados.treinos.length) throw new Error("Catálogo vazio");
+  const personalizados = validarPersonalizados(dados.personalizados);
+  const ids = new Set();
+  for (const treino of dados.treinos) {
+    validarFicha(treino);
+    for (const plano of [treino, treino.proximoPlano]) {
+      if (plano?.exercicios.some(ex => ex.guiaId?.startsWith("custom-") && !personalizados?.has(ex.guiaId))) {
+        throw new Error("Exercício personalizado ausente");
+      }
+    }
+    if (!textoValido(treino.id) || ids.has(treino.id)) throw new Error("ID de ficha inválido");
+    ids.add(treino.id);
+  }
+  if (!ids.has(dados.treinoDiaId)) throw new Error("Ficha do dia ausente");
+  return dados;
+}
+
+function lerCatalogo(salvo = localStorage.getItem(chaveFicha)) {
+  return salvo === null ? null : validarCatalogo(JSON.parse(salvo));
+}
+
+function mostrarUltimaSessao(ficha) {
+  mostrarSessaoHistorica(ficha?.historico?.at(-1), ficha);
+}
+
+function identificarSessao(sessao, indice) {
+  const data = new Date(sessao.fim).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  return sessao.nome + " · #" + (indice + 1) + " · " + data;
+}
+
+function mostrarSessaoHistorica(sessao, ficha) {
+  const detalhes = document.querySelector("#detalhes-historico");
+  const resumo = document.querySelector("#resumo-historico");
+  const lista = detalhes.querySelector("ul");
+  detalhes.hidden = !sessao;
+  lista.replaceChildren();
+  if (!sessao) {
+    resumo.textContent = "Nenhum treino finalizado neste navegador.";
+    return;
+  }
+  const data = identificarSessao(sessao, ficha.historico.indexOf(sessao));
+  const quantidade = sessao.exercicios.reduce((total, ex) => total + ex.series.length, 0);
+  const partes = [data, `${quantidade} ${quantidade === 1 ? "série" : "séries"}`,
+    `${sessao.volume.toLocaleString("pt-BR")} kg`];
+  for (const [rotulo, tempo] of [["Duração", sessao.duracaoMs], ["Em atividade", sessao.ativoMs], ["Descanso", sessao.descansoMs], ["Pausas cobertas", sessao.pausasMs], ["Tempo ocioso", sessao.ociosoMs]]) {
+    if (tempo !== undefined) partes.push(`${rotulo} ${formatarTempo(Math.floor(tempo / 1000))}`);
+  }
+  if (sessao.ociosoMs !== undefined) {
+    const outros = sessao.duracaoMs - sessao.ativoMs - sessao.descansoMs - (sessao.pausasMs ?? 0) - sessao.ociosoMs;
+    if (outros >= 1000) partes.push("Preparação e pausas " + formatarTempo(Math.floor(outros / 1000)));
+  }
+  resumo.textContent = partes.join(" · ");
+  preencherComparacoes(lista, ficha, sessao);
+}
+
+function preencherComparacoes(lista, ficha, sessao) {
+  lista.replaceChildren();
+  const ocorrencias = new Map();
+  for (const ex of sessao.exercicios) {
+    const item = document.createElement("li");
+    const titulo = document.createElement("strong");
+    const ordem = (ocorrencias.get(ex.nome) ?? 0) + 1;
+    ocorrencias.set(ex.nome, ordem);
+    titulo.textContent = ex.nome + (ordem > 1 ? " · ocorrência " + ordem : "");
+    item.append(titulo);
+    const referencia = referenciaExercicio(ficha, ex, sessao);
+    const origem = document.createElement("span");
+    origem.textContent = referencia
+      ? "Anterior · " + identificarSessao(referencia.sessao, referencia.indice)
+      : "Primeiro registro deste exercício na ficha.";
+    item.append(origem);
+    for (const serie of [...ex.series].sort((a, b) => a.numero - b.numero)) {
+      const atual = document.createElement("b");
+      atual.textContent = "S" + serie.numero + " · " + descreverSerie(serie);
+      item.append(atual);
+      if (!referencia) continue;
+      const anterior = serieEquivalente(referencia, serie.numero);
+      const resultado = document.createElement("span");
+      resultado.textContent = anterior
+        ? "Antes " + descreverSerie(anterior) + " · " + compararSeries(anterior, serie)
+        : "Sem registro anterior para esta série.";
+      item.append(resultado);
+    }
+    lista.append(item);
+  }
+}
+

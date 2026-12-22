@@ -1,0 +1,41 @@
+#biblioteca[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  gap: .75rem;
+}
+#biblioteca .cabecalho-guia { align-items: center; }
+#biblioteca :is(.cabecalho-guia, .busca-exercicios, h2) { margin: 0; }
+.filtros-biblioteca {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: .5rem;
+}
+.filtros-biblioteca label, #form-personalizado label {
+  display: grid; gap: .25rem; min-width: 0;
+  color: var(--secundario); font-size: .875rem;
+}
+.filtros-biblioteca select, #form-personalizado :is(select, input) {
+  width: 100%; min-height: 2.75rem;
+}
+#criar-personalizado { justify-self: start; padding-inline: .625rem; }
+#exercicios-biblioteca {
+  padding: 0; max-height: 52dvh; overflow-y: auto; overscroll-behavior: contain;
+}
+#exercicios-biblioteca > li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: .25rem; margin-inline: .5rem;
+}
+#exercicios-biblioteca .linha-exercicio { grid-template-columns: 2.25rem minmax(0,1fr) 1rem; }
+#exercicios-biblioteca .miniatura-exercicio { width: 2.25rem; height: 2.5rem; }
+#exercicios-biblioteca .linha-exercicio:disabled { color: var(--secundario); }
+#exercicios-biblioteca .linha-exercicio:disabled > .icone { color: var(--lima); }
+#exercicios-biblioteca .botao-icone { color: var(--secundario); }
+#form-personalizado { display: grid; gap: .875rem; }
+#form-personalizado h2 { margin: 0; }
+#form-personalizado .acoes-editor { display: flex; justify-content: flex-end; gap: .5rem; }
+@media (max-height: 32rem) {
+  #biblioteca[open] { display: block; }
+  #biblioteca > :not(:last-child) { margin-bottom: .5rem; }
+  #exercicios-biblioteca { max-height: none; overflow: visible; }
+}

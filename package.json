@@ -1,0 +1,13 @@
+{
+  "name": "periodx",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/servidor-local.cjs",
+    "test": "node --test tests/armazenamento.test.cjs tests/biblioteca.test.cjs tests/cronometros.test.cjs tests/identidade.test.cjs tests/metricas.test.cjs",
+    "test:browser": "node scripts/testar-navegador.cjs"
+  },
+  "devDependencies": {
+    "@playwright/cli": "0.1.25"
+  }
+}

@@ -2,128 +2,180 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101214">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a0b">
+  <link rel="icon" type="image/png" sizes="96x96" href="assets/icone.png">
   <title>PeriodX | Início</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="home.css">
+  <script src="interface.js" defer></script>
+  <script src="cronometros.js" defer></script>
+  <script src="ficha.js" defer></script>
+  <script src="metricas.js" defer></script>
+  <script src="home.js" defer></script>
+  <script src="backup.js" defer></script>
 </head>
 
 <body class="periodx-home">
   <div class="home-layout">
     <header class="cabecalho">
       <a class="logo" href="index.html" aria-label="PeriodX, início">
-        <span class="logo-simbolo" aria-hidden="true">X</span>
-        <span>PERIOD<span class="logo-destaque">X</span></span>
+        <img src="assets/marca-horizontal.webp" width="500" height="109" alt="">
       </a>
+      <div class="acoes-cabecalho">
+        <button type="button" class="botao-icone" disabled aria-label="Notificações indisponíveis" title="Notificações indisponíveis"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#bell"/></svg></button>
+        <button type="button" class="botao-icone" disabled aria-label="Perfil indisponível" title="Perfil indisponível"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#circle-user-round"/></svg></button>
+      </div>
     </header>
 
     <main class="home-conteudo">
       <div class="home-boas-vindas">
-        <h1>Olá, João!</h1>
-        <p>Veja seu treino de hoje e como suas cargas evoluíram.</p>
+        <h1>Fala, atleta! <span aria-hidden="true">👊</span></h1>
+        <p>Pronto para evoluir hoje?</p>
       </div>
 
-      <!-- Treino do dia -->
-      <section class="home-card home-treino" aria-labelledby="treino-do-dia">
-        <h2 class="home-rotulo" id="treino-do-dia">Treino do dia</h2>
-        <p class="home-treino-nome">Costas e Bíceps</p>
-        <p class="home-secundario">7 exercícios</p>
-        <a class="home-acao" href="treino.html">
-          <span aria-hidden="true">→</span> Ver treino do dia
+      <section class="cartao home-treino" aria-labelledby="treino-do-dia">
+        <a class="home-ficha" href="treino.html" aria-label="Ver treino do dia" aria-describedby="nome-treino-home exercicios-do-dia">
+          <svg class="icone home-halter" aria-hidden="true" focusable="false"><use href="assets/icones.svg#dumbbell"/></svg>
+          <div>
+            <h2 id="treino-do-dia">Treino do dia</h2>
+            <p class="home-treino-nome" id="nome-treino-home"></p>
+            <p class="home-secundario" id="exercicios-do-dia"></p>
+          </div>
+          <svg class="icone home-seta" aria-hidden="true" focusable="false"><use href="assets/icones.svg#chevron-right"/></svg>
+        </a>
+        <p class="home-secundario" id="plano-agendado" hidden>As alterações da ficha valem para a próxima sessão.</p>
+        <a class="botao botao-primario" id="iniciar-treino-home" href="treino.html#iniciar">
+          <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#play"/></svg>
+          <span>Iniciar treino</span>
         </a>
       </section>
 
-      <!-- Totais da semana -->
-      <section class="home-card home-semana" aria-labelledby="resumo-semana">
-        <h2 id="resumo-semana">Resumo da semana</h2>
-        <dl class="home-metricas">
-          <div>
+      <section class="home-semana" aria-labelledby="resumo-semana">
+        <div class="home-titulo">
+          <h2 id="resumo-semana"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#calendar-days"/></svg>Resumo da semana</h2>
+          <button type="button" class="home-link" id="abrir-semana" aria-haspopup="dialog">Ver detalhes</button>
+        </div>
+        <dl class="home-metricas" id="metricas-semana">
+          <div class="cartao">
             <dt>Treinos</dt>
-            <dd>3</dd>
+            <dd><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#dumbbell"/></svg><span id="total-treinos-semana"></span></dd>
           </div>
-          <div>
-            <dt>Séries</dt>
-            <dd>42</dd>
-          </div>
-          <div>
+          <div class="cartao">
             <dt>Volume</dt>
-            <dd>9.480 <small>kg</small></dd>
+            <dd><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#weight"/></svg><span id="volume-semana"></span></dd>
+          </div>
+          <div class="cartao">
+            <dt>Tempo</dt>
+            <dd><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#clock"/></svg><span id="tempo-semana"></span></dd>
           </div>
         </dl>
+        <p class="home-secundario" id="aviso-semana" role="status"></p>
+        <dialog class="periodx-dialog" id="detalhes-semana" aria-labelledby="titulo-detalhes-semana">
+          <h2 id="titulo-detalhes-semana">Detalhes da semana</h2>
+          <p class="home-secundario" id="periodo-semana"></p>
+          <ul class="home-series" id="sessoes-semana"></ul>
+          <form method="dialog"><button class="botao" autofocus>Fechar</button></form>
+        </dialog>
       </section>
 
-      <!-- Última sessão da mesma ficha -->
-      <section class="home-card home-historico" aria-labelledby="titulo-historico">
-        <h2 id="titulo-historico">Último treino de Costas e Bíceps</h2>
-        <p class="home-secundario">
-          <time datetime="2026-11-18">18 de novembro</time> · 48 min
-        </p>
-        <details>
-          <summary>Ver cargas da sessão</summary>
-          <ul class="home-series">
-            <li><strong>Puxada alta</strong><span>62,5 kg × 10, 9 e 8</span></li>
-            <li><strong>Remada cavalinho máquina</strong><span>45 kg × 12, 10 e 10</span></li>
-            <li><strong>Remada máquina unilateral</strong><span>25 kg × 12, 12 e 10</span></li>
-            <li><strong>Puxada frente triângulo</strong><span>45 kg × 12, 10 e 9</span></li>
-            <li><strong>Crucifixo invertido máquina</strong><span>25 kg × 15, 12 e 12</span></li>
-            <li><strong>Rosca direta com halter</strong><span>12 kg × 12 e 10</span></li>
-            <li><strong>Rosca martelo na polia</strong><span>20 kg × 12 e 10</span></li>
-          </ul>
+      <section class="cartao home-historico" aria-labelledby="titulo-historico">
+        <div class="home-titulo">
+          <h2 id="titulo-historico"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#calendar"/></svg>Último treino</h2>
+          <time id="data-ultimo-treino" hidden></time>
+        </div>
+        <p class="home-secundario" id="aviso-historico">Nenhum treino finalizado neste navegador.</p>
+        <details id="detalhes-historico" hidden>
+          <summary aria-label="Ver cargas da sessão" aria-describedby="medidas-ultimo-treino">
+            <span class="home-ultima-ficha"><strong id="nome-ultimo-treino"></strong><svg class="icone home-seta" aria-hidden="true" focusable="false"><use href="assets/icones.svg#chevron-right"/></svg></span>
+            <span class="home-medidas" id="medidas-ultimo-treino">
+              <span><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#dumbbell"/></svg><span id="exercicios-ultimo-treino"></span></span>
+              <span><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#layers"/></svg><span id="series-ultimo-treino"></span></span>
+              <span><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#weight"/></svg><span id="volume-ultimo-treino"></span></span>
+            </span>
+          </summary>
+          <p class="home-secundario" id="resumo-historico"></p>
+          <ul class="home-series"></ul>
         </details>
       </section>
 
-      <!-- Evolução da maior carga por sessão -->
-      <section class="home-card home-evolucao" aria-labelledby="titulo-evolucao">
-        <h2 id="titulo-evolucao">Evolução de carga</h2>
-        <p class="home-secundario">Puxada alta · Últimas 4 sessões</p>
-        <p class="home-ganho">+7,5 kg <span>desde a primeira sessão</span></p>
-
-        <ol class="home-grafico" aria-label="Maior carga por sessão, em quilogramas">
-          <li>
-            <strong>55 <small>kg</small></strong>
-            <span class="home-barra home-barra-55" aria-hidden="true"></span>
-            <time datetime="2026-10-28">28/10</time>
-          </li>
-          <li>
-            <strong>57,5 <small>kg</small></strong>
-            <span class="home-barra home-barra-575" aria-hidden="true"></span>
-            <time datetime="2026-11-04">04/11</time>
-          </li>
-          <li>
-            <strong>60 <small>kg</small></strong>
-            <span class="home-barra home-barra-60" aria-hidden="true"></span>
-            <time datetime="2026-11-11">11/11</time>
-          </li>
-          <li>
-            <strong>62,5 <small>kg</small></strong>
-            <span class="home-barra home-barra-625" aria-hidden="true"></span>
-            <time datetime="2026-11-18">18/11</time>
-          </li>
-        </ol>
+      <section class="cartao home-evolucao" aria-labelledby="titulo-evolucao">
+        <div class="home-titulo">
+          <h2 id="titulo-evolucao"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#chart-column"/></svg>Sua evolução</h2>
+          <select id="indicador-evolucao" aria-label="Indicador de evolução">
+            <option value="volume">Volume</option>
+            <option value="carga">Carga</option>
+          </select>
+        </div>
+        <p class="home-secundario" id="aviso-evolucao" role="status"></p>
+        <div id="dados-evolucao" hidden>
+          <div id="filtro-carga" hidden>
+            <label for="exercicio-evolucao">Exercício da ficha do dia</label>
+            <select id="exercicio-evolucao"></select>
+          </div>
+          <p class="home-secundario" id="descricao-evolucao"></p>
+          <div class="home-plot">
+            <div class="home-eixo" id="eixo-evolucao" aria-hidden="true"></div>
+            <ol class="home-grafico" id="grafico-evolucao" aria-labelledby="descricao-evolucao"></ol>
+          </div>
+          <p class="home-secundario" id="variacao-evolucao" role="status"></p>
+        </div>
+        <details id="evolucao-series" hidden>
+          <summary>Comparar séries por sessão</summary>
+          <label for="sessao-evolucao">Treino finalizado</label>
+          <select id="sessao-evolucao"></select>
+          <p id="identificacao-sessao" role="status"></p>
+          <ul class="home-series"></ul>
+        </details>
       </section>
 
-      <p class="home-aviso">Dados de exemplo</p>
+      <section class="home-card home-backup" id="backup-local" aria-labelledby="titulo-backup">
+        <h2 id="titulo-backup">Backup local</h2>
+        <p class="home-secundario">Guarde ou restaure fichas, séries, histórico e imagens deste navegador.</p>
+        <div class="acoes-backup">
+          <button class="treino-controle" id="exportar-backup" type="button" disabled>Exportar backup</button>
+          <button class="treino-controle" id="importar-backup" type="button" disabled>Importar backup</button>
+          <input id="arquivo-backup" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p class="home-secundario" id="aviso-backup" role="status"></p>
+
+        <dialog class="periodx-dialog" id="confirmar-backup" aria-labelledby="titulo-restauracao"
+                aria-describedby="resumo-backup instrucao-backup">
+          <h2 id="titulo-restauracao">Restaurar backup</h2>
+          <p id="resumo-backup"></p>
+          <p class="home-secundario" id="instrucao-backup"></p>
+          <p id="aviso-restauracao" role="status"></p>
+          <div class="acoes-backup">
+            <button class="treino-controle" id="copiar-dados-atuais" type="button">Baixar dados atuais</button>
+            <button class="treino-controle" id="cancelar-backup" type="button" autofocus>Cancelar</button>
+            <button class="treino-controle" id="restaurar-backup" type="button">Restaurar backup</button>
+          </div>
+        </dialog>
+      </section>
     </main>
   </div>
   
   <nav class="menu-inferior" aria-label="Navegação principal">
     <a href="index.html" aria-current="page">
-      <span class="menu-icone" aria-hidden="true">⌂</span>
-      Início
+      <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#house-active"/></svg>
+      <span>Início</span>
     </a>
     <a href="treino.html">
-      <span class="menu-icone" aria-hidden="true">⇆</span>
-      Treino
+      <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#dumbbell"/></svg>
+      <span>Treino</span>
+    </a>
+    <a href="comunidade.html">
+      <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#users"/></svg>
+      <span>Comuni<wbr>dade</span>
     </a>
     <span role="link" aria-disabled="true">
-      <span class="menu-icone" aria-hidden="true">↗</span>
-      Progressão
+      <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#chart-column"/></svg>
+      <span>Progressão</span>
     </span>
     <span role="link" aria-disabled="true">
-      <span class="menu-icone" aria-hidden="true">▦</span>
-      Periodização
+      <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#calendar"/></svg>
+      <span>Periodi<wbr>zação</span>
     </span>
   </nav>
 </body>
 </html>
-  

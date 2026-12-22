@@ -237,6 +237,7 @@ function atualizarControlesSerie() {
     controleDescanso.replaceChildren(icone(acao === "pausar" ? "pause" : "play"));
   }
   reiniciarDescanso.disabled = acao === "iniciar";
+  imersao.atualizar();
 }
 
 function atualizarCronometros() {
@@ -263,10 +264,22 @@ function atualizarCronometros() {
   exibirTempo(tempoTotal, Math.floor(tempoDecorridoMs(estado.cronometros.inicioMs, agora) / 1000), true);
   exibirTempo(tempoAtivo, Math.floor(ativoMs / 1000));
   exibirTempo(valorDescanso, Math.ceil(restanteMs / 1000));
+  imersao.mostrarTempo(Math.ceil(restanteMs / 1000));
 }
 
-botaoIniciarSerie.addEventListener("click", evento => {
-  if (areaSessao.hidden || botaoIniciarSerie.disabled || evento.detail > 1) return;
+function iniciarSerieAtual(evento) {
+  if (areaSessao.hidden || botaoIniciarSerie.disabled) return;
+  if (evento.currentTarget === botaoIniciarSerie && evento.detail > 1) return;
+  if (imersao.habilitada()) {
+    const destino = proximaSerie();
+    if (!destino) return;
+    if (destino.exercicio !== indiceAtual) {
+      indiceAtual = destino.exercicio;
+      estado.atual = exercicios[indiceAtual].id;
+      atualizarExercicio();
+    }
+    selecionarSerie(destino.serie);
+  }
   const agora = Date.now();
   sincronizarFase(agora);
   estado.cronometros = iniciarSerie(estado.cronometros, agora);
@@ -276,8 +289,9 @@ botaoIniciarSerie.addEventListener("click", evento => {
   salvar();
   atualizarControlesSerie();
   atualizarCronometros();
-  if (!botaoConcluirSerie.disabled) botaoConcluirSerie.focus({ preventScroll: true });
-});
+  if (!imersao.visivel() && !botaoConcluirSerie.disabled) botaoConcluirSerie.focus({ preventScroll: true });
+}
+botaoIniciarSerie.addEventListener("click", iniciarSerieAtual);
 botaoConcluirSerie.addEventListener("click", evento => {
   if (evento.detail > 1 || botaoConcluirSerie.disabled || areaSessao.hidden) return;
   registrarConclusao(serieAtual);
@@ -399,6 +413,19 @@ function atualizarStatus(botao, serie, numeroSerie) {
   botao.setAttribute("aria-label", `Série ${numeroSerie} concluída`);
 }
 
+// Mantém a linha escolhida. Se o exercício acabou, procura na ordem da ficha,
+// inclusive nos exercícios anteriores que o usuário possa ter pulado.
+function proximaSerie() {
+  for (let passo = 0; passo < exercicios.length; passo++) {
+    const exercicio = (indiceAtual + passo) % exercicios.length;
+    const { series } = exercicios[exercicio];
+    if (!passo && !series[serieAtual].concluida) return { exercicio, serie: serieAtual };
+    const serie = series.findIndex(s => !s.concluida);
+    if (serie >= 0) return { exercicio, serie };
+  }
+  return null;
+}
+
 function registrarConclusao(indice) {
   if (areaSessao.hidden || estado.cronometros.fase !== "atividade" ||
       segundosPersonalizados.getAttribute("aria-invalid") === "true") return;
@@ -412,20 +439,26 @@ function registrarConclusao(indice) {
   });
   if (invalidos.length) {
     mensagem.textContent = "Informe uma carga igual ou maior que zero e repetições inteiras maiores que zero.";
-    invalidos[0].focus();
+    if (imersao.visivel()) imersao.mostrarErro(invalidos[0].dataset.campo, mensagem.textContent);
+    else invalidos[0].focus();
     return;
   }
   const focoNoCard = document.activeElement === botaoConcluirSerie;
   serie.concluida = true;
-  estado.cronometros = concluirSerie(estado.cronometros, Date.now(), preferenciasAtuais().duracaoMs);
+  const ultima = imersao.visivel() && !proximaSerie();
+  const agora = Date.now();
+  // Se a confirmação for cancelada, a sessão segue disponível, sem descanso extra.
+  estado.cronometros = ultima
+    ? { ...finalizarCronometros(estado.cronometros, agora), fase: "pronta" }
+    : concluirSerie(estado.cronometros, agora, preferenciasAtuais().duracaoMs);
   salvar();
   atualizarStatus(linha.querySelector(".status-serie"), serie, indice + 1);
   atualizarVolume();
-  atualizarControlesSerie();
-  atualizarCronometros();
   mensagem.textContent = `Série ${indice + 1} concluída.`;
   const pendente = exercicios[indiceAtual].series.findIndex(s => !s.concluida);
   selecionarSerie(pendente < 0 ? indice : pendente);
+  atualizarCronometros();
+  if (ultima) return finalizarTreino();
   if (focoNoCard) botaoIniciarSerie.focus({ preventScroll: true });
 }
 
@@ -686,7 +719,7 @@ botaoIniciar.addEventListener("click", () => {
   intervaloCronometros ??= setInterval(atualizarCronometros, 250);
   botaoIniciar.setAttribute("aria-expanded", "true");
 
-  irAte(tituloSessao);
+  if (!imersao.visivel()) irAte(tituloSessao);
 });
 
 botaoProximo.addEventListener("click", () => {
@@ -717,6 +750,7 @@ function atualizarAcaoDaSessao() {
 }
 
 function ocultarSessao() {
+  imersao.ocultar();
   areaSessao.hidden = true;
   preparacao.hidden = false;
   opcoesSessao.open = false;

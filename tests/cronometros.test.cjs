@@ -15,6 +15,17 @@ function primeiroDescanso() {
   return concluirSerie(iniciarSerie(criarCronometros(1000), 5000), 12_500, 30_000);
 }
 
+test("a imersão é opcional e só aceita os três modos da sessão", () => {
+  const preferencias = { modo: "manual", duracaoMs: 90000 };
+  assert.ok(validarPreferencias(preferencias));
+  for (const imersao of ["desativado", "serie", "completo"]) {
+    assert.ok(validarPreferencias({ ...preferencias, imersao }));
+  }
+  for (const imersao of [true, null, "qualquer", {}]) {
+    assert.equal(validarPreferencias({ ...preferencias, imersao }), false);
+  }
+});
+
 test("primeira série começa no clique e a conclusão congela o acumulado", () => {
   const aberta = criarCronometros(1000);
   assert.equal(aberta.fase, "aguardando");

@@ -6,7 +6,7 @@ const { criarServidor } = require("./servidor-local.cjs");
 const executar = promisify(execFile);
 const cli = join(dirname(require.resolve("@playwright/cli/package.json")), "playwright-cli.js");
 const servidor = criarServidor();
-const disponiveis = ["treino", "backup", "cronometros", "home", "interface", "biblioteca", "comunidade", "evolucao"];
+const disponiveis = ["treino", "backup", "cronometros", "home", "interface", "biblioteca", "comunidade", "evolucao", "imersao"];
 const selecionados = process.argv.slice(2);
 
 async function testar(roteiro, url) {

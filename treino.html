@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="preparacao.css">
   <link rel="stylesheet" href="biblioteca.css">
   <link rel="stylesheet" href="sessao.css">
+  <link rel="stylesheet" href="imersao.css">
   <script src="interface.js" defer></script>
   <script src="cronometros.js" defer></script>
   <script src="ficha.js" defer></script>
@@ -17,6 +18,7 @@
   <script src="guias.js" defer></script>
   <script src="metricas.js" defer></script>
   <script src="treino.js" defer></script>
+  <script src="imersao.js" defer></script>
   <script src="preparacao.js" defer></script>
 </head>
 
@@ -161,7 +163,25 @@
                 </button>
               </div>
             </details>
+            <button class="botao" type="button" id="modo-imersao" aria-haspopup="dialog" aria-controls="opcoes-imersao">
+              <svg class="icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/>
+              </svg>
+              Modo imersão
+            </button>
           </header>
+
+          <dialog id="opcoes-imersao" class="periodx-dialog" aria-labelledby="titulo-imersao">
+            <div class="barra-preferencias">
+              <h2 id="titulo-imersao">Modo imersão</h2>
+              <button type="button" class="botao-icone" id="fechar-imersao" aria-label="Fechar opções">
+                <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#x"/></svg>
+              </button>
+            </div>
+            <button type="button" data-modo="desativado">Desativado</button>
+            <button type="button" data-modo="serie">Só durante a série</button>
+            <button type="button" data-modo="completo">Durante a série e o descanso</button>
+          </dialog>
 
           <dl class="cartao indicadores-sessao" aria-label="Indicadores da sessão">
             <div>
@@ -323,6 +343,48 @@
             <p class="treino-aviso" id="aviso-preferencias" role="status"></p>
             <button id="fechar-preferencias" type="button" class="botao botao-primario">Concluído</button>
           </dialog>
+        </section>
+
+        <section id="imersao" aria-label="Treino em modo imersão" hidden>
+          <img src="assets/marca-horizontal.webp" alt="PeriodX" class="marca-imersao">
+          <div class="nucleo-imersao">
+            <div class="balao-imersao" tabindex="-1" role="group" aria-labelledby="nome-imersao">
+              <h2 id="nome-imersao"></h2>
+              <div id="serie-imersao">
+                <p id="posicao-imersao"></p>
+                <div class="valores-imersao">
+                  <label>
+                    <input id="carga-imersao" inputmode="decimal" autocomplete="off" placeholder="–" aria-describedby="erro-imersao">
+                    <span>Carga (kg) <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#pencil"/></svg></span>
+                  </label>
+                  <label>
+                    <input id="reps-imersao" inputmode="numeric" autocomplete="off" placeholder="–" aria-describedby="erro-imersao">
+                    <span>Repetições <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#pencil"/></svg></span>
+                  </label>
+                </div>
+              </div>
+              <div id="descanso-imersao" hidden>
+                <time id="saldo-imersao" role="timer"></time>
+                <p id="proxima-imersao"></p>
+              </div>
+            </div>
+            <div class="acoes-imersao">
+              <p id="erro-imersao" role="alert"></p>
+              <button type="button" class="botao botao-primario" id="concluir-imersao">
+                <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#check"/></svg> Concluir série
+              </button>
+              <button type="button" class="botao botao-primario" id="iniciar-imersao" hidden>
+                <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#play"/></svg>
+                <span>Iniciar próxima série</span>
+              </button>
+              <button type="button" class="botao" id="pausa-imersao" hidden></button>
+            </div>
+          </div>
+          <button type="button" class="botao-icone" id="sair-imersao" aria-label="Sair da imersão" title="Sair da imersão">
+            <svg class="icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>
+            </svg>
+          </button>
         </section>
       </div>
     </main>

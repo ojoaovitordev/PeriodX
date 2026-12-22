@@ -3,11 +3,11 @@
 .sessao-aberta .pagina-treino { padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); }
 .sessao-treino { display: grid; gap: var(--espaco-3); min-width: 0; }
 .barra-sessao {
-  display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
-  min-height: 3rem; align-items: center;
+  display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem auto;
+  position: relative; min-height: 3rem; align-items: center;
 }
-.barra-sessao h1 { text-align: center; font-size: clamp(1.0625rem, 4.5vw, 1.25rem); }
-.menu-sessao { position: relative; }
+.barra-sessao h1 { text-wrap: balance; font-size: clamp(.9375rem, 4.5vw, 1.25rem); }
+#titulo-sessao:focus { outline: none; }
 .menu-sessao summary, .ultima-sessao summary, .guia-instrucoes summary { list-style: none; }
 .sessao-treino summary::-webkit-details-marker { display: none; }
 .painel-opcoes {

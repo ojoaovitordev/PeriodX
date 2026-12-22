@@ -29,6 +29,7 @@ function distribuirPausas(excedenteMs, seriesPrevistas, tolerancia = toleranciaP
 
 function validarPreferencias(preferencias) {
   return !!preferencias && milissegundosValidos(preferencias.duracaoMs) &&
+    (preferencias.imersao === undefined || ["desativado", "serie", "completo"].includes(preferencias.imersao)) &&
     preferencias.duracaoMs > 0 && preferencias.duracaoMs % 1000 === 0 &&
     (preferencias.tolerancia === undefined || toleranciaValida(preferencias.tolerancia)) &&
     ["manual", "automatico"].includes(preferencias.modo);

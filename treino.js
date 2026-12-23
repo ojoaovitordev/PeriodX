@@ -219,7 +219,7 @@ function atualizarControlesSerie() {
   const emAtividade = fase === "atividade";
   const invalida = segundosPersonalizados.getAttribute("aria-invalid") === "true";
   botaoIniciarSerie.hidden = emAtividade;
-  botaoIniciarSerie.disabled = emAtividade;
+  botaoIniciarSerie.disabled = emAtividade || !proximaSerie();
   botaoIniciarSerie.querySelector("span").textContent = fase === "aguardando" ? "Iniciar primeira série" : "Iniciar próxima série";
   botaoConcluirSerie.hidden = !emAtividade;
   const series = exercicios[indiceAtual].series;
@@ -270,22 +270,11 @@ function atualizarCronometros() {
 function iniciarSerieAtual(evento) {
   if (areaSessao.hidden || botaoIniciarSerie.disabled) return;
   if (evento.currentTarget === botaoIniciarSerie && evento.detail > 1) return;
-  if (imersao.habilitada()) {
-    const destino = proximaSerie();
-    if (!destino) return;
-    if (destino.exercicio !== indiceAtual) {
-      indiceAtual = destino.exercicio;
-      estado.atual = exercicios[indiceAtual].id;
-      atualizarExercicio();
-    }
-    selecionarSerie(destino.serie);
-  }
+  // O destino anunciado no descanso também vale se a imersão for desativada.
+  selecionarPendente();
   const agora = Date.now();
   sincronizarFase(agora);
   estado.cronometros = iniciarSerie(estado.cronometros, agora);
-  const series = exercicios[indiceAtual].series;
-  const proxima = series.findIndex(s => !s.concluida);
-  if (series[serieAtual].concluida && proxima >= 0) selecionarSerie(proxima);
   salvar();
   atualizarControlesSerie();
   atualizarCronometros();
@@ -424,6 +413,17 @@ function proximaSerie() {
     if (serie >= 0) return { exercicio, serie };
   }
   return null;
+}
+
+function selecionarPendente() {
+  const destino = proximaSerie();
+  if (!destino) return;
+  if (destino.exercicio !== indiceAtual) {
+    indiceAtual = destino.exercicio;
+    estado.atual = exercicios[indiceAtual].id;
+    atualizarExercicio();
+  }
+  if (destino.serie !== serieAtual) selecionarSerie(destino.serie);
 }
 
 function registrarConclusao(indice) {

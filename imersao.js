@@ -51,6 +51,7 @@ const imersao = (() => {
 
     const novaEtapa = tela.hidden || tela.dataset.etapa !== fase;
     const exercicio = exercicios[destino.exercicio];
+    balao.classList.toggle("nome-longo", exercicio.nome.length > 36);
     const posicao = `Série ${destino.serie + 1} de ${exercicio.series.length}`;
     normal.hidden = true;
     tela.hidden = false;
@@ -94,6 +95,8 @@ const imersao = (() => {
 
   function escolher(valor) {
     opcoes.close();
+    // Consultar uma linha já concluída na tabela não deve reabrir o registro.
+    if (valor !== "desativado" && estado.cronometros.fase === "atividade") selecionarPendente();
     if (modo() !== valor) {
       const preferencias = { ...preferenciasAtuais(), imersao: valor };
       if (!salvar(estado, preferencias)) {
@@ -156,5 +159,5 @@ const imersao = (() => {
     if (!pausar.hidden && visivel()) acionarDescanso(evento);
   };
 
-  return { atualizar, ocultar, mostrarTempo, mostrarErro, visivel, habilitada };
+  return { atualizar, ocultar, mostrarTempo, mostrarErro, visivel };
 })();

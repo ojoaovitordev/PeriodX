@@ -247,4 +247,3 @@ function preencherComparacoes(lista, ficha, sessao) {
     lista.append(item);
   }
 }
-

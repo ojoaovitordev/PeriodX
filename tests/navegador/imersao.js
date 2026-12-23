@@ -2,6 +2,7 @@ async (principal) => {
   const casos = [];
   const erros = [];
   const inicio = Date.parse("2026-12-22T14:00:00Z");
+  const nomeLongo = "Remada unilateral com halter em banco inclinado e pausa de dois segundos no topo do movimento";
   await principal.clock.install({ time: inicio - 60000 });
   await principal.clock.pauseAt(inicio);
   const page = await principal.context().newPage();
@@ -29,16 +30,16 @@ async (principal) => {
   }
 
   await page.goto(new URL("/treino.html", principal.url()).href);
-  await page.evaluate(() => {
+  await page.evaluate(nomeLongo => {
     const vazia = { carga: "", reps: "", concluida: false };
     const exercicios = [
       { id: "a", nome: "Puxada alta", series: [vazia, vazia] },
-      { id: "b", nome: "Remada unilateral", series: [vazia] }
+      { id: "b", nome: nomeLongo, series: [vazia] }
     ];
     localStorage.setItem("periodx.ficha.v1", JSON.stringify({
       treinoDiaId: "teste", treinos: [{ id: "teste", nome: "Costas", atual: null, exercicios }]
     }));
-  });
+  }, nomeLongo);
   await page.reload();
   await clicar("iniciar-treino");
   for (const [width, height] of [[320,568], [400,800], [1024,768], [393,852]]) {
@@ -117,7 +118,7 @@ async (principal) => {
   await avancar(2000);
   exigir(await id("saldo-imersao").textContent() === "01:15", "A retomada perdeu o saldo");
   await clicar("iniciar-imersao");
-  exigir(await id("nome-imersao").textContent() === "Remada unilateral" &&
+  exigir(await id("nome-imersao").textContent() === nomeLongo &&
     (await treino()).cronometros.descansoMs === 22000, "Falha ao adiantar o próximo exercício");
   casos.push("Imersão completa, toque duplo, posição, pausa, saída, troca, recarga e avanço antecipado");
 
@@ -130,7 +131,8 @@ async (principal) => {
   }
   await Promise.all([confirmar(false), clicar("concluir-imersao")]);
   exigir(await id("imersao").isHidden() && (await treino()).cronometros.fase === "pronta" &&
-    await id("valor-descanso").textContent() === "00:00", "A última série iniciou outro descanso");
+    await id("valor-descanso").textContent() === "00:00" && await id("iniciar-serie").isDisabled(),
+    "A última série deixou disponível um intervalo ou uma série inexistente");
   await Promise.all([confirmar(true), clicar("finalizar-ultimo")]);
   const historico = (await treino()).historico;
   exigir(historico.length === 1 && historico[0].volume === 890 && historico[0].descansoMs === 22000,
@@ -150,7 +152,38 @@ async (principal) => {
   await clicar("iniciar-imersao");
   const relogio = (await treino()).cronometros;
   exigir(relogio.fase === "atividade" && relogio.ociosoMs === 5000, "A imersão alterou a regra de ociosidade");
-  exigir(!erros.length, erros.join(", "));
   casos.push("Fim natural do descanso preserva o excedente e aguarda início manual");
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  await preencher("25,5", "8");
+  const posicao = await balao.boundingBox();
+  await clicar("concluir-imersao");
+  await avancar(9000);
+  const intervalo = await balao.boundingBox();
+  await clicar("sair-imersao");
+  await avancar(3000);
+  exigir(await id("valor-descanso").textContent() === "01:18" &&
+    (await dados()).preferencias.imersao === "desativado", "A saída interrompeu o descanso em curso");
+  await clicar("iniciar-serie");
+  exigir(await id("titulo-exercicio").textContent() === nomeLongo &&
+    await id("concluir-serie").isEnabled() && (await treino()).cronometros.descansoMs === 102000,
+    "Ao sair no descanso, o início normal deve abrir a próxima série pendente");
+  await page.locator("#corpo-series input").first().fill("32,5");
+  await escolher("desativado", "completo");
+  const proximo = await balao.boundingBox();
+  exigir(await id("carga-imersao").inputValue() === "32,5" &&
+    await id("nome-imersao").textContent() === nomeLongo, "A reentrada perdeu o exercício ou a edição");
+  exigir([intervalo, proximo].every(c => Math.abs(posicao.y - c.y) <= 1 && posicao.height === c.height),
+    "O nome longo deslocou o balão em 320 px");
+  casos.push("Saída no descanso em curso, próximo exercício na tela normal e balão estável em 320 px");
+  await clicar("sair-imersao");
+  await clicar("anterior-exercicio");
+  await page.locator("#corpo-series input").first().focus();
+  await escolher("desativado", "serie");
+  exigir(await id("imersao").isVisible() && await id("carga-imersao").inputValue() === "32,5" &&
+    (await treino()).exercicios[0].series.every(s => s.concluida),
+    "Consultar uma série concluída não pode apagar o rascunho nem reabrir um registro");
+  casos.push("Ativação após consultar um exercício concluído mantém o rascunho da série pendente");
+  exigir(!erros.length, erros.join(", "));
   return casos;
 }

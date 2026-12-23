@@ -664,4 +664,3 @@ window.addEventListener("storage", evento => {
     mostrarFalha("Não foi possível abrir os dados atualizados em outra aba. Recarregue após conferir o armazenamento.");
   }
 });
-

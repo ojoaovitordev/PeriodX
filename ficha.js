@@ -26,16 +26,44 @@ function criarSerie() {
   return { carga: "", reps: "", concluida: false };
 }
 
-function fichaDoModelo({ id, nome, movimentos }) {
+function fichaDoModelo({ id, nome, movimentos, etapa, descansoApos }) {
   return {
-    id, nome, atual: null,
-    exercicios: movimentos.map(([guiaId, nomeExercicio]) => ({
-      id: guiaId, guiaId, nome: nomeExercicio, series: Array.from({ length: 3 }, criarSerie)
+    id, nome, etapa, descansoApos, atual: null,
+    exercicios: movimentos.map(([guiaId, nomeExercicio, quantidade = 3, dupla]) => ({
+      id: guiaId, guiaId, nome: nomeExercicio, dupla, series: Array.from({ length: quantidade }, criarSerie)
     }))
   };
 }
 
 const modeloFichaInicial = fichaDoModelo(modelosDeTreino[0]);
+
+// A sequência depende da última conclusão, sem pular treinos pelos dias de ausência.
+function diaDoCiclo(catalogo, agora = new Date()) {
+  const atual = catalogo.treinos.find(t => t.id === catalogo.treinoDiaId);
+  const dias = catalogo.treinos.filter(t => t.etapa).flatMap(t => t.descansoApos ? [t, null] : [t]);
+  let indice = dias.indexOf(atual);
+  const fim = atual.historico?.at(-1)?.fim;
+  if (indice >= 0 && atual.avancar && !atual.atual && fim) {
+    const amanha = new Date(fim);
+    amanha.setHours(24, 0, 0, 0);
+    if (agora >= amanha) {
+      indice = (indice + 1) % dias.length;
+      amanha.setDate(amanha.getDate() + 1);
+      if (!dias[indice] && agora >= amanha) indice = (indice + 1) % dias.length;
+    }
+  }
+  const descanso = indice >= 0 && !dias[indice];
+  const treino = descanso ? dias[(indice + 1) % dias.length] : dias[indice] ?? atual;
+  return { dias, indice, descanso, treino };
+}
+
+function parceiroDaDupla(exercicios, indice) {
+  const dupla = exercicios[indice].dupla;
+  if (!dupla) return -1;
+  if (exercicios[indice + 1]?.dupla === dupla) return indice + 1;
+  if (exercicios[indice - 1]?.dupla === dupla) return indice - 1;
+  return -1;
+}
 
 function planoDaFicha(ficha) {
   return ficha?.proximoPlano ?? ficha;
@@ -122,6 +150,7 @@ function validarExercicios(dados) {
       !Array.isArray(dados.exercicios) || !dados.exercicios.length ||
       !dados.exercicios.every(ex => {
         if (!ex || !textoValido(ex.id) || ids.has(ex.id)) return false;
+        if (ex.dupla !== undefined && (!Number.isSafeInteger(ex.dupla) || ex.dupla < 1)) return false;
         ids.add(ex.id);
         // Imagens próprias são somente dados locais de formatos raster.
         if (ex.imagem != null && (typeof ex.imagem !== "string" ||
@@ -136,6 +165,10 @@ function validarExercicios(dados) {
 
 function validarFicha(dados) {
   const ids = validarExercicios(dados);
+  if ((dados.etapa !== undefined && (!textoValido(dados.etapa) || dados.etapa.length > 8)) ||
+      [dados.descansoApos, dados.avancar].some(v => v !== undefined && typeof v !== "boolean")) {
+    throw new Error("Ciclo inválido");
+  }
   if (dados.proximoPlano !== undefined) {
     if (dados.atual == null) throw new Error("Plano futuro sem sessão aberta");
     validarExercicios(dados.proximoPlano);

@@ -8,6 +8,8 @@ const imersao = (() => {
   const serie = document.querySelector("#serie-imersao");
   const descanso = document.querySelector("#descanso-imersao");
   const saldo = document.querySelector("#saldo-imersao");
+  const relogioSerie = document.querySelector("#relogio-serie");
+  const tempoSerie = document.querySelector("#tempo-serie");
   const proxima = document.querySelector("#proxima-imersao");
   const iniciar = document.querySelector("#iniciar-imersao");
   const concluir = document.querySelector("#concluir-imersao");
@@ -49,8 +51,9 @@ const imersao = (() => {
     const destino = proximaSerie();
     if (!destino || (mostrarSerie && exercicios[indiceAtual].series[serieAtual].concluida)) return ocultar();
 
-    const novaEtapa = tela.hidden || tela.dataset.etapa !== fase;
     const exercicio = exercicios[destino.exercicio];
+    const novaEtapa = tela.hidden || tela.dataset.etapa !== fase || tela.dataset.exercicio !== exercicio.id;
+    tela.dataset.exercicio = exercicio.id;
     balao.classList.toggle("nome-longo", exercicio.nome.length > 36);
     const posicao = `Série ${destino.serie + 1} de ${exercicio.series.length}`;
     normal.hidden = true;
@@ -61,6 +64,7 @@ const imersao = (() => {
     serie.hidden = !mostrarSerie;
     descanso.hidden = mostrarSerie;
     concluir.hidden = !ativa;
+    relogioSerie.hidden = !ativa;
     iniciar.hidden = ativa;
     iniciar.querySelector("span").textContent = botaoIniciarSerie.querySelector("span").textContent;
     pausar.hidden = mostrarSerie || fase === "pronta";
@@ -87,8 +91,13 @@ const imersao = (() => {
     }
   }
 
-  function mostrarTempo(segundos) {
-    if (tela.hidden || descanso.hidden) return;
+  function mostrarTempo(segundos, agora) {
+    if (tela.hidden) return;
+    if (!relogioSerie.hidden) {
+      const decorrido = tempoDecorridoMs(estado.cronometros.trechoInicioMs, agora);
+      exibirTempo(tempoSerie, Math.floor(decorrido / 1000));
+    }
+    if (descanso.hidden) return;
     exibirTempo(saldo, segundos);
     saldo.classList.toggle("longo", saldo.textContent.length > 5);
   }
@@ -147,8 +156,9 @@ const imersao = (() => {
   const repetido = evento => evento.detail > 0 && evento.timeStamp - ultimaTroca < 400;
   concluir.onclick = evento => {
     if (concluir.hidden || tela.hidden || repetido(evento) || botaoConcluirSerie.disabled) return;
+    const atual = exercicios[indiceAtual].series[serieAtual];
     registrarConclusao(serieAtual);
-    if (estado.cronometros?.fase !== "atividade") ultimaTroca = evento.timeStamp;
+    if (atual.concluida) ultimaTroca = evento.timeStamp;
   };
   iniciar.onclick = evento => {
     if (iniciar.hidden || tela.hidden || repetido(evento)) return;

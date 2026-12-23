@@ -84,6 +84,12 @@ body.em-imersao { background: #000; }
 .acoes-imersao .botao { min-height: 3.5rem; border-radius: 2rem; font-size: 1rem; }
 .acoes-imersao .botao-primario { width: 100%; background: var(--lima); font-weight: 750; }
 .acoes-imersao .icone { width: 1.35rem; height: 1.35rem; }
+#relogio-serie {
+  display: flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 3.5rem; font-size: 1.75rem; font-weight: 600;
+  font-variant-numeric: tabular-nums; letter-spacing: -.025em;
+}
+#relogio-serie .icone { color: var(--lima); }
 #pausa-imersao { width: 100%; background: transparent; border-color: var(--borda-forte); }
 #pausa-imersao .icone { width: 1rem; }
 #erro-imersao { order: 1; color: var(--erro); font-size: .875rem; line-height: 1.25; }

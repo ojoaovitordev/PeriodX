@@ -21,6 +21,21 @@
   font-size: .875rem; font-weight: 650; line-height: 1.2;
 }
 .abas-treino button[aria-selected="true"] { color: var(--preto); background: var(--acao); border-color: transparent; }
+#ciclo-treino { margin-block: 1.25rem; font-size: .875rem; }
+#dia-ciclo { font-weight: 650; }
+#dias-ciclo {
+  display: flex; list-style: none; padding: 0; gap: .25rem;
+  margin: .625rem 0 0; font-weight: 650;
+}
+#dias-ciclo li {
+  flex: 1; min-width: 0; display: grid; place-items: center; height: 2.25rem;
+  border-radius: .625rem; color: var(--secundario); background: var(--card-original);
+}
+#dias-ciclo .descanso { background: transparent; border: 1px dashed var(--borda-forte); }
+#dias-ciclo .icone { width: 1rem; height: 1rem; }
+#dias-ciclo [aria-current="step"] { color: var(--preto); background: var(--lima); border: 0; }
+#nota-ciclo { margin-top: .625rem; color: var(--secundario); }
+.catalogo-fichas .dia-descanso { display: flex; gap: .5rem; color: var(--secundario); font-size: .875rem; }
 .ficha-visual { padding: 0; position: relative; }
 .ficha-cabecalho {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem;

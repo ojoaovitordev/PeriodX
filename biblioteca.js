@@ -21,6 +21,7 @@ const familiasDeMovimentos = [
   ]],
   ["Costas", "Puxada vertical", ["Bíceps", "Antebraço"], [
     ["puxada-alta", "Puxada alta", "Polia", false, ["Puxada alta pronada"]],
+    ["puxada-articulada-unilateral", "Puxada unilateral na máquina articulada", "Máquina", true, ["Puxada articulada unilateral"]],
     ["puxada-alta-supinada", "Puxada alta supinada", "Polia"],
     ["puxada-neutra", "Puxada neutra com barra paralela", "Polia"],
     ["puxada-triangulo", "Puxada frente triângulo", "Polia", false, ["Puxada triângulo"]],
@@ -49,6 +50,7 @@ const familiasDeMovimentos = [
   ]],
   ["Ombros", "Abdução do ombro", ["Trapézio"], [
     ["elevacao-lateral-halteres", "Elevação lateral com halteres", "Halter"],
+    ["elevacao-lateral-sentado", "Elevação lateral sentada com halteres", "Halter"],
     ["elevacao-lateral-polia", "Elevação lateral unilateral na polia", "Polia", true],
     ["elevacao-lateral-maquina", "Elevação lateral na máquina", "Máquina"]
   ]],
@@ -69,6 +71,7 @@ const familiasDeMovimentos = [
     ["rosca-direta", "Rosca direta com halter", "Halter", false, ["Rosca direta halteres"]],
     ["rosca-alternada", "Rosca alternada com halteres", "Halter", true],
     ["rosca-martelo-halteres", "Rosca martelo com halteres", "Halter"],
+    ["rosca-martelo-unilateral", "Rosca martelo unilateral com halter", "Halter", true],
     ["rosca-martelo", "Rosca martelo na polia", "Polia", false, ["Rosca martelo polia"]],
     ["rosca-scott-barra", "Rosca Scott com barra", "Barra"],
     ["rosca-scott-maquina", "Rosca Scott na máquina", "Máquina"],
@@ -81,6 +84,9 @@ const familiasDeMovimentos = [
     ["triceps-polia", "Tríceps na polia com barra", "Polia", false, ["Tríceps pulley barra"]],
     ["triceps-corda", "Tríceps com corda", "Polia"],
     ["triceps-frances", "Tríceps francês com halter", "Halter"],
+    ["triceps-frances-unilateral", "Tríceps francês unilateral com halter", "Halter", true],
+    ["triceps-inverso-polia", "Extensão de tríceps na polia com pegada supinada", "Polia", false, ["Tríceps inverso na polia"]],
+    ["triceps-testa-barra-w", "Tríceps testa com barra W", "Barra"],
     ["triceps-testa-barra", "Tríceps testa com barra", "Barra"],
     ["triceps-testa-halteres", "Tríceps testa com halteres", "Halter"],
     ["triceps-unilateral-polia", "Tríceps unilateral na polia", "Polia", true],
@@ -100,6 +106,7 @@ const familiasDeMovimentos = [
   ]],
   ["Quadríceps", "Pressão de pernas", ["Glúteos"], [
     ["leg-press-45", "Leg press 45°", "Máquina"],
+    ["leg-press", "Leg press", "Máquina", false, ["Legpress"]],
     ["leg-press-horizontal", "Leg press horizontal", "Máquina"]
   ]],
   ["Quadríceps", "Extensão do joelho", [], [
@@ -140,6 +147,7 @@ const familiasDeMovimentos = [
     ["panturrilha-em-pe", "Panturrilha em pé na máquina", "Máquina"],
     ["panturrilha-sentado", "Panturrilha sentado", "Máquina"],
     ["panturrilha-leg-press", "Panturrilha no leg press", "Máquina"],
+    ["panturrilha-leg-horizontal", "Panturrilha no leg press horizontal (180°)", "Máquina", false, ["Panturrilha leg 180"]],
     ["panturrilha-smith", "Panturrilha no Smith", "Smith"],
     ["panturrilha-unilateral", "Panturrilha unilateral em pé", "Peso corporal", true]
   ]],
@@ -175,7 +183,8 @@ const familiasDeMovimentos = [
     ["rosca-punho-inversa", "Rosca de punho inversa", "Barra"]
   ]],
   ["Antebraço", "Flexão do cotovelo", ["Bíceps"], [
-    ["rosca-inversa", "Rosca inversa com barra", "Barra"]
+    ["rosca-inversa", "Rosca inversa com barra", "Barra"],
+    ["rosca-inversa-polia", "Rosca inversa na polia baixa", "Polia"]
   ]],
   ["Antebraço", "Transporte de carga", ["Trapézio", "Abdômen / Core"], [
     ["farmer-walk", "Farmer walk com halteres", "Halter"]

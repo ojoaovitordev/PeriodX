@@ -80,7 +80,8 @@ function resumoDoPlano(plano) {
 function prescricao(ex) {
   const faixa = ex.repeticoes;
   const reps = faixa ? (faixa.min === faixa.max ? faixa.min : faixa.min + "–" + faixa.max) + " reps" : "reps livres";
-  return contagem(ex.series.length, "série", "séries") + " · " + reps;
+  const dupla = ex.dupla ? "Dupla " + ex.dupla + " · " : "";
+  return dupla + contagem(ex.series.length, "série", "séries") + " · " + reps;
 }
 
 function linhaDeExercicio(ex, posicao) {
@@ -224,6 +225,7 @@ formPersonalizado.addEventListener("submit", evento => {
 });
 
 function usarFichaHoje(treino) {
+  if (treino.avancar) treino = { ...treino, avancar: false };
   if (!salvar(treino, catalogo.preferencias, treino.id)) {
     irAte(avisoSave);
     return;
@@ -260,15 +262,12 @@ function excluirFicha(treino) {
     irAte(avisoSave);
     return;
   }
-  if (treino.id === estado.id) {
-    estado = treinos.find(item => item.id === treinoDiaId);
-    exercicios = estado.exercicios;
-    atualizarFicha();
-  } else atualizarCatalogo();
+  atualizarFicha();
 }
 
 function atualizarCatalogo() {
-  const itens = catalogo.treinos.map(t => {
+  const hoje = diaDoCiclo(catalogo);
+  const itens = catalogo.treinos.flatMap(t => {
     const plano = planoDaFicha(t);
     const li = document.createElement("li");
     li.className = "cartao";
@@ -294,20 +293,59 @@ function atualizarCatalogo() {
     else if (catalogo.treinos.length === 1) excluir.title = "Mantenha pelo menos uma ficha.";
     acoes.append(editar, duplicar, excluir);
     li.append(texto, acoes);
-    if (t.id === catalogo.treinoDiaId) {
-      const hoje = document.createElement("span");
-      hoje.className = "ficha-hoje";
-      hoje.append(icone("check"), "Treino do dia");
-      li.append(hoje);
+    if (!hoje.descanso && t.id === hoje.treino.id) {
+      const selo = document.createElement("span");
+      selo.className = "ficha-hoje";
+      selo.append(icone("check"), "Treino do dia");
+      li.append(selo);
     } else {
       li.append(botaoAcao("Usar " + plano.nome + " como treino do dia", "Usar hoje", () => usarFichaHoje(t)));
     }
-    return li;
+    if (!t.etapa || !t.descansoApos) return [li];
+    const descanso = document.createElement("li");
+    descanso.className = "dia-descanso";
+    descanso.append(icone("pause"), "Descanso");
+    return [li, descanso];
   });
   document.querySelector("#fichas-disponiveis").replaceChildren(...itens);
 }
 
+let viradaCiclo;
+let diaExibido;
+function mostrarCiclo({ dias, indice, descanso, treino }) {
+  clearTimeout(viradaCiclo);
+  diaExibido = indice;
+  const area = document.querySelector("#ciclo-treino");
+  area.hidden = indice < 0;
+  if (area.hidden) return;
+  const meiaNoite = new Date().setHours(24, 0, 0, 0);
+  viradaCiclo = setTimeout(conferirDia, meiaNoite - Date.now());
+  const titulo = "Dia " + (indice + 1) + " de " + dias.length;
+  document.querySelector("#dia-ciclo").textContent = titulo + (descanso ? " · Descanso" : " · Ciclo de treino");
+  document.querySelector("#dias-ciclo").replaceChildren(...dias.map((dia, i) => {
+    const item = document.createElement("li");
+    if (dia) item.textContent = dia.etapa;
+    else {
+      item.className = "descanso";
+      item.append(icone("pause"));
+    }
+    item.title = dia?.nome ?? "Descanso";
+    item.setAttribute("aria-label", item.title);
+    if (i === indice) item.setAttribute("aria-current", "step");
+    return item;
+  }));
+  const nota = document.querySelector("#nota-ciclo");
+  const duplas = treino.exercicios.some((ex, i) => parceiroDaDupla(treino.exercicios, i) > i);
+  nota.hidden = !descanso && !duplas;
+  nota.textContent = descanso ? "Amanhã · " + treino.nome :
+    "Faça os dois exercícios de cada dupla em sequência. Descanse ao terminar a dupla.";
+}
+
 function atualizarFicha() {
+  const hoje = diaDoCiclo(catalogo);
+  estado = hoje.treino;
+  exercicios = estado.exercicios;
+  mostrarCiclo(hoje);
   const plano = planoDaFicha(estado);
   ficha.querySelector(".nome-treino").textContent = plano.nome;
   document.querySelector("#contagem-ficha").textContent = resumoDoPlano(plano);
@@ -320,6 +358,7 @@ function atualizarFicha() {
   lista.replaceChildren(...plano.exercicios.map((ex, i) => linhaDeExercicio(ex, i + 1)));
   indiceAtual = Math.max(0, exercicios.findIndex(ex => ex.id === estado.atual));
   atualizarAcaoDaSessao();
+  if (hoje.descanso && !estado.atual) botaoIniciar.textContent = "Antecipar treino de amanhã";
   if (!areaSessao.hidden) atualizarExercicio();
   atualizarCatalogo();
 }
@@ -621,7 +660,7 @@ formFicha.addEventListener("submit", evento => {
   }
   const novaFicha = !fichaEditada;
   fichaEditada = editada;
-  if (editada.id === catalogo.treinoDiaId) {
+  if (editada.id === estado.id) {
     estado = editada;
     exercicios = estado.exercicios;
     atualizarFicha();
@@ -640,10 +679,21 @@ function abrirPeloAtalho() {
   history.replaceState(history.state, "", location.pathname + location.search);
   selecionarAba(abas[0]);
   if (leituraBloqueada) irAte(avisoSave);
-  else botaoIniciar.click();
+  else if (!diaDoCiclo(catalogo).descanso) botaoIniciar.click();
 }
 window.addEventListener("hashchange", abrirPeloAtalho);
 abrirPeloAtalho();
+
+// Uma aba em segundo plano pode atravessar a meia-noite.
+function conferirDia() {
+  if (document.hidden || !areaSessao.hidden || editor.open || modalGuia.open) return;
+  const dia = diaDoCiclo(catalogo);
+  if (dia.treino !== estado || dia.indice !== diaExibido) atualizarFicha();
+}
+document.addEventListener("visibilitychange", conferirDia);
+window.addEventListener("pageshow", conferirDia);
+editor.addEventListener("close", conferirDia);
+modalGuia.addEventListener("close", conferirDia);
 
 // Um editor, um guia aberto ou uma sessão mantêm o próprio contexto. O salvamento
 // detecta divergências nessas telas. A preparação em repouso pode reler o catálogo.

@@ -264,7 +264,7 @@ function atualizarCronometros() {
   exibirTempo(tempoTotal, Math.floor(tempoDecorridoMs(estado.cronometros.inicioMs, agora) / 1000), true);
   exibirTempo(tempoAtivo, Math.floor(ativoMs / 1000));
   exibirTempo(valorDescanso, Math.ceil(restanteMs / 1000));
-  imersao.mostrarTempo(Math.ceil(restanteMs / 1000));
+  imersao.mostrarTempo(Math.ceil(restanteMs / 1000), agora);
 }
 
 function iniciarSerieAtual(evento) {
@@ -445,12 +445,30 @@ function registrarConclusao(indice) {
   }
   const focoNoCard = document.activeElement === botaoConcluirSerie;
   serie.concluida = true;
-  const ultima = imersao.visivel() && !proximaSerie();
+  const ultima = (imersao.visivel() || estado.etapa) && !proximaSerie();
   const agora = Date.now();
+  const parceiro = parceiroDaDupla(exercicios, indiceAtual);
+  const correspondente = exercicios[parceiro]?.series[indice];
+  const seguir = parceiro > indiceAtual && correspondente && !correspondente.concluida;
+  const voltar = parceiro >= 0 && parceiro < indiceAtual && exercicios[parceiro].series.some(s => !s.concluida);
   // Se a confirmação for cancelada, a sessão segue disponível, sem descanso extra.
-  estado.cronometros = ultima
-    ? { ...finalizarCronometros(estado.cronometros, agora), fase: "pronta" }
-    : concluirSerie(estado.cronometros, agora, preferenciasAtuais().duracaoMs);
+  const c = estado.cronometros;
+  if (ultima) estado.cronometros = { ...finalizarCronometros(c, agora), fase: "pronta" };
+  else if (seguir) {
+    // Acumula o primeiro trecho e zera apenas o tempo da série da dupla.
+    estado.cronometros = { ...c, ativoMs: medirTempos(c, agora).ativoMs, trechoInicioMs: agora };
+  } else estado.cronometros = concluirSerie(c, agora, preferenciasAtuais().duracaoMs);
+  if (seguir || voltar) {
+    indiceAtual = parceiro;
+    estado.atual = exercicios[parceiro].id;
+    salvar();
+    atualizarExercicio();
+    if (seguir) selecionarSerie(indice);
+    atualizarCronometros();
+    if (!imersao.visivel() && seguir) irAte(nomeAtual);
+    if (focoNoCard && voltar) botaoIniciarSerie.focus({ preventScroll: true });
+    return;
+  }
   salvar();
   atualizarStatus(linha.querySelector(".status-serie"), serie, indice + 1);
   atualizarVolume();
@@ -708,8 +726,9 @@ botaoIniciar.addEventListener("click", () => {
   estado.atual = exercicios[indiceAtual].id;
   estado.cronometros = migrarCronometros(estado.cronometros, agora, calcularTotais().quantidade > 0);
   estado.cronometros.seriesPrevistas ??= seriesDoTreino();
+  delete estado.avancar;
   sincronizarFase(agora);
-  salvar();
+  salvar(estado, undefined, estado.id);
   mostrarPreferencias();
   preparacao.hidden = true;
   areaSessao.hidden = false;
@@ -811,6 +830,7 @@ function finalizarTreino() {
     historico: [...(estado.historico || []), sessao],
     exercicios: exercicios.map(ex => ({ ...ex, series: ex.series.map(criarSerie) }))
   });
+  if (proximaFicha.etapa) proximaFicha.avancar = true;
   if (!salvar(proximaFicha)) {
     irAte(avisoSave);
     return;

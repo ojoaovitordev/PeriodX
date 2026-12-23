@@ -50,12 +50,20 @@
     return distancia < 7 ? "Há " + distancia + " dias" : dataCurta.format(fim);
   }
 
-  function mostrarFicha(ficha) {
+  function mostrarFicha(ficha, descanso) {
     const plano = planoDaFicha(ficha);
     document.querySelector(".home-treino-nome").textContent = plano?.nome ?? "Ficha indisponível";
     escrever("exercicios-do-dia", plano ? quantidade(plano.exercicios.length, "exercício", "exercícios") : "");
     porId("plano-agendado").hidden = !ficha?.proximoPlano;
     const iniciar = porId("iniciar-treino-home");
+    if (descanso) {
+      escrever("nome-treino-home", "Descanso");
+      escrever("exercicios-do-dia", "Amanhã · " + plano.nome);
+      iniciar.querySelector("span").textContent = "Ver ciclo";
+      iniciar.href = "treino.html";
+      iniciar.removeAttribute("aria-disabled");
+      return;
+    }
     iniciar.querySelector("span").textContent = ficha?.atual ? "Continuar treino" : "Iniciar treino";
     if (falhaLeitura) {
       iniciar.removeAttribute("href");
@@ -228,9 +236,10 @@
     amanha.setHours(24, 0, 0, 0);
     clearTimeout(viradaDoDia);
     viradaDoDia = setTimeout(atualizarHome, amanha - agora);
-    const ficha = falhaLeitura ? null : catalogo?.treinos.find(t => t.id === catalogo.treinoDiaId) ?? modeloFichaInicial;
+    const dia = catalogo && diaDoCiclo(catalogo, agora);
+    const ficha = falhaLeitura ? null : dia?.treino ?? modeloFichaInicial;
     const historico = consultarHistorico(catalogo, agora);
-    mostrarFicha(ficha);
+    mostrarFicha(ficha, dia?.descanso);
     mostrarSemana(historico.semana, agora);
     const dona = catalogo?.treinos.find(t => t.historico?.includes(historico.ultimaSessao));
     mostrarHistorico(historico.ultimaSessao, agora, dona);

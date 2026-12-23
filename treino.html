@@ -46,6 +46,11 @@
         </div>
 
         <section id="treino-do-dia" role="tabpanel" aria-labelledby="aba-dia">
+          <div id="ciclo-treino" hidden>
+            <p id="dia-ciclo"></p>
+            <ol id="dias-ciclo" aria-label="Ordem do ciclo"></ol>
+            <p id="nota-ciclo" hidden></p>
+          </div>
           <div class="cartao ficha-visual">
             <details id="ficha-expansivel">
               <summary class="ficha-cabecalho" id="resumo-ficha">
@@ -373,6 +378,10 @@
               <button type="button" class="botao botao-primario" id="concluir-imersao">
                 <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#check"/></svg> Concluir série
               </button>
+              <div id="relogio-serie" hidden>
+                <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#timer"/></svg>
+                <time id="tempo-serie" role="timer" aria-label="Tempo da série atual" datetime="PT0S">00:00</time>
+              </div>
               <button type="button" class="botao botao-primario" id="iniciar-imersao" hidden>
                 <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#play"/></svg>
                 <span>Iniciar próxima série</span>

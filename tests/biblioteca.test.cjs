@@ -23,7 +23,7 @@ test("contrato de mídia cobre todos os IDs sem inventar arquivos ausentes", () 
     }
   }
   assert.equal(guias.filter(g => g.media.illustration).length, 11);
-  assert.equal(guias.filter(g => !g.media.illustration).length, 104);
+  assert.equal(guias.filter(g => !g.media.illustration).length, guias.length - 11);
 });
 
 test("biblioteca oferece movimentos classificados com nome e ID únicos", () => {

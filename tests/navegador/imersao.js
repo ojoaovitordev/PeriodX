@@ -58,7 +58,8 @@ async (principal) => {
   exigir(await id("imersao").isHidden(), "Primeiro acesso deve ser normal");
   await escolher("desativado", "completo");
   exigir(await id("imersao").isVisible() && await id("iniciar-imersao").innerText() === "Iniciar primeira série" &&
-    (await treino()).cronometros.fase === "aguardando", "Escolher a imersão deve abrir a série sem iniciar o relógio");
+    await id("tempo-serie").isHidden() && (await treino()).cronometros.fase === "aguardando",
+    "Escolher a imersão deve abrir a série sem iniciar o relógio");
   await clicar("sair-imersao");
   casos.push("Cabeçalho acessível em 320, 393, 400 e 1024 px, seleção inicial desativada");
 
@@ -66,6 +67,10 @@ async (principal) => {
   await page.locator("#corpo-series input").first().fill("32,5");
   await avancar(3000);
   await escolher("desativado", "serie");
+  const botao = await id("concluir-imersao").boundingBox();
+  const timer = await id("tempo-serie").boundingBox();
+  exigir(timer.y >= botao.y + botao.height && await id("tempo-serie").textContent() === "00:03",
+    "O cronômetro da série deve aparecer abaixo da ação e usar o início real");
   exigir(await id("carga-imersao").inputValue() === "32,5" && await id("modo-imersao").isHidden(),
     "A imersão deve usar os dados digitados e ocultar o cabeçalho");
   await preencher("42,5", "0");
@@ -77,12 +82,17 @@ async (principal) => {
   exigir(await page.locator("#corpo-series input").first().inputValue() === "42,5" &&
     await id("tempo-ativo").textContent() === "00:03", "Perdeu edição ou tempo ativo ao sair");
   await escolher("desativado", "serie");
+  exigir(await id("tempo-serie").textContent() === "00:03", "Reentrar zerou o tempo da série");
   await clicar("concluir-imersao");
   exigir(await id("imersao").isHidden() && await id("valor-descanso").textContent() === "01:30" &&
     await id("volume-total").textContent() === "340", "A série deve voltar à tela normal em descanso");
   await avancar(7000);
   await clicar("iniciar-serie");
   exigir(await id("posicao-imersao").textContent() === "Série 2 de 2", "A imersão deve voltar na segunda série");
+  exigir(await id("tempo-serie").textContent() === "00:00", "O timer acumulou tempo de outra série");
+  await avancar(65000);
+  exigir(await id("tempo-serie").textContent() === "01:05", "Falha na passagem do minuto");
+  casos.push("Cronômetro abaixo de Concluir série, reentrada, reinício e passagem do minuto");
   casos.push("Só durante a série, edição, validação, saída e retorno na próxima série");
 
   await preencher("35", "10");
@@ -97,6 +107,7 @@ async (principal) => {
     await toque();
   } else await id("concluir-imersao").dblclick();
   const depois = await balao.boundingBox();
+  exigir(await id("tempo-serie").isHidden(), "O descanso não deve mostrar o tempo da série");
   exigir(Math.abs(antes.y - depois.y) <= 1 && antes.height === depois.height, "O balão mudou de posição");
   exigir((await treino()).cronometros.fase === "descanso" && await id("volume-total").textContent() === "690" &&
     (await id("proxima-imersao").textContent()).includes("Remada unilateral"), "Toque duplo alterou a próxima etapa");
@@ -184,6 +195,40 @@ async (principal) => {
     (await treino()).exercicios[0].series.every(s => s.concluida),
     "Consultar uma série concluída não pode apagar o rascunho nem reabrir um registro");
   casos.push("Ativação após consultar um exercício concluído mantém o rascunho da série pendente");
+  await page.evaluate(() => {
+    const exercicios = ["Primeiro", "Segundo"].map(nome => ({
+      id: nome, nome, dupla: 1,
+      series: Array.from({ length: 2 }, () => ({ carga: "10", reps: "8", concluida: false }))
+    }));
+    localStorage.setItem("periodx.ficha.v1", JSON.stringify({
+      treinoDiaId: "par", treinos: [{ id: "par", nome: "Par", etapa: "P", descansoApos: true, exercicios }]
+    }));
+  });
+  await page.reload();
+  await clicar("iniciar-treino");
+  await escolher("desativado", "completo");
+  await clicar("iniciar-imersao");
+  for (let n = 1; n <= 2; n++) {
+    await avancar(10000);
+    exigir(await id("nome-imersao").textContent() === "Primeiro" &&
+      await id("posicao-imersao").textContent() === "Série " + n + " de 2", "Rodada incorreta");
+    await id("concluir-imersao").dblclick();
+    exigir(await id("nome-imersao").textContent() === "Segundo" &&
+      await id("tempo-serie").textContent() === "00:00" && (await treino()).cronometros.fase === "atividade",
+      "O segundo movimento deve começar imediatamente, uma única vez");
+    await avancar(8000);
+    if (n === 1) {
+      await clicar("concluir-imersao");
+      exigir(await id("saldo-imersao").textContent() === "01:30" &&
+        (await id("proxima-imersao").textContent()).includes("Primeiro · Série 2"), "Destino incorreto após a dupla");
+      await avancar(5000);
+      await clicar("iniciar-imersao");
+    } else await Promise.all([confirmar(true), clicar("concluir-imersao")]);
+  }
+  const registro = (await treino()).historico[0];
+  exigir(registro.ativoMs === 36000 && registro.descansoMs === 5000 && registro.volume === 320,
+    "Totais incorretos após duas rodadas");
+  casos.push("Dupla sem intervalo interno, descanso entre rodadas, toque duplo e histórico");
   exigir(!erros.length, erros.join(", "));
   return casos;
 }

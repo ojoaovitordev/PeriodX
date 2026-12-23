@@ -15,6 +15,40 @@ function primeiroDescanso() {
   return concluirSerie(iniciarSerie(criarCronometros(1000), 5000), 12_500, 30_000);
 }
 
+test("o ciclo avança por conclusão, respeita os dois descansos e volta ao primeiro treino", () => {
+  const treinos = ["A", "B1", "C", "D", "E", "B2"].map(etapa => ({
+    etapa, id: etapa, descansoApos: etapa.startsWith("B"), avancar: true,
+    historico: [{ fim: new Date(2026, 11, 30, 22).toISOString() }]
+  }));
+  function dia(treinoDiaId, n) {
+    const d = contexto.diaDoCiclo({ treinos, treinoDiaId }, new Date(2026, 11, 30 + n));
+    return d.descanso ? "Descanso" : d.treino.id;
+  }
+  assert.equal(dia("A", 1), "B1");
+  assert.equal(dia("B1", 0), "B1");
+  assert.equal(dia("B1", 1), "Descanso");
+  assert.equal(dia("B1", 2), "C");
+  assert.equal(dia("E", 1), "B2");
+  assert.equal(dia("B2", 1), "Descanso");
+  assert.equal(dia("B2", 2), "A");
+  assert.equal(dia("B2", 5), "A");
+  treinos[5].atual = "movimento";
+  assert.equal(dia("B2", 2), "B2");
+});
+
+test("o modelo distingue a quantidade de séries e preserva a identidade de cada dupla", () => {
+  const treino = contexto.fichaDoModelo({ id: "teste", nome: "Teste", movimentos: [
+    ["a", "A", 4, 1], ["b", "B", 4, 1], ["c", "C", 5]
+  ] });
+  assert.deepEqual(Array.from(treino.exercicios, ex => ex.series.length), [4, 4, 5]);
+  assert.equal(contexto.parceiroDaDupla(treino.exercicios, 0), 1);
+  assert.equal(contexto.parceiroDaDupla(treino.exercicios, 1), 0);
+  assert.equal(contexto.parceiroDaDupla(treino.exercicios, 2), -1);
+  assert.ok(contexto.validarFicha(treino));
+  treino.exercicios[0].dupla = "inválida";
+  assert.throws(() => contexto.validarFicha(treino));
+});
+
 test("a imersão é opcional e só aceita os três modos da sessão", () => {
   const preferencias = { modo: "manual", duracaoMs: 90000 };
   assert.ok(validarPreferencias(preferencias));

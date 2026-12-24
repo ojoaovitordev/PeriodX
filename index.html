@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="tempo.css">
+  <link rel="stylesheet" href="conta.css">
   <script src="tempo.js" defer></script>
   <script src="interface.js" defer></script>
   <script src="cronometros.js" defer></script>
@@ -173,21 +174,10 @@
       </form>
       <section id="area-conta" aria-labelledby="titulo-conta">
         <h3 id="titulo-conta">Conta e sincronização</h3>
-        <p class="home-secundario">Crie uma conta para não perder seu histórico ao trocar de celular. Sem conta, o app funciona igual, só neste aparelho.</p>
         <p class="home-secundario" data-estado-sync role="status"></p>
-        <form id="form-conta">
-          <label>E-mail
-            <input id="conta-email-campo" type="email" autocomplete="email" required>
-          </label>
-          <label>Senha
-            <input id="conta-senha" type="password" autocomplete="current-password" minlength="6" required>
-          </label>
-          <div class="acoes-backup">
-            <button type="submit" class="botao botao-primario" value="entrar">Entrar</button>
-            <button type="submit" class="botao" value="criar">Criar conta</button>
-            <button type="button" class="botao" id="conta-recuperar">Esqueci a senha</button>
-          </div>
-        </form>
+        <div id="conta-deslogada">
+          <button type="button" class="botao botao-primario conta-abrir" id="abrir-conta">Entrar ou criar conta</button>
+        </div>
         <div id="conta-logada" hidden>
           <p class="home-secundario">Conectado como <strong id="conta-email"></strong></p>
           <div class="acoes-backup">
@@ -197,6 +187,40 @@
         </div>
         <p class="home-secundario" id="aviso-conta" role="status"></p>
       </section>
+    </dialog>
+
+    <dialog id="tela-conta" class="periodx-dialog conta-dialogo" aria-labelledby="conta-titulo">
+      <button type="button" class="botao-icone conta-fechar" id="fechar-conta" aria-label="Fechar">✕</button>
+      <p class="conta-logo" aria-hidden="true">PERIOD<strong>X</strong></p>
+      <h2 id="conta-titulo">Que bom te ver de novo.</h2>
+      <p class="conta-sub" id="conta-subtitulo">Entre para sincronizar seu histórico.</p>
+      <div class="conta-abas" role="tablist" aria-label="Entrar ou criar conta">
+        <button type="button" role="tab" id="aba-entrar" aria-selected="true">Entrar</button>
+        <button type="button" role="tab" id="aba-criar" aria-selected="false">Criar conta</button>
+      </div>
+      <form id="form-conta" class="conta-form">
+        <label>E-mail
+          <input id="conta-email-campo" type="email" autocomplete="email" placeholder="voce@email.com" required>
+        </label>
+        <label>Senha
+          <input id="conta-senha" type="password" autocomplete="current-password" minlength="6" placeholder="••••••••" required>
+        </label>
+        <fieldset id="conta-aceites" class="conta-aceites" hidden>
+          <legend class="sr-only">Aceites obrigatórios para criar a conta</legend>
+          <label class="conta-check"><input type="checkbox" id="aceite-termos">
+            <span>Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a>.</span></label>
+          <label class="conta-check"><input type="checkbox" id="aceite-maioridade">
+            <span>Declaro ter <strong>18 anos ou mais</strong>.</span></label>
+          <label class="conta-check"><input type="checkbox" id="aceite-privacidade">
+            <span>Li e aceito a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
+        </fieldset>
+        <button type="submit" class="botao botao-primario conta-principal" id="conta-enviar">Entrar</button>
+        <p class="conta-aviso" id="conta-aviso-aceites" role="status" hidden>Marque os três itens para continuar.</p>
+        <p class="conta-centro" id="conta-recuperar-linha"><button type="button" class="conta-link" id="conta-recuperar">Esqueci a senha</button></p>
+        <p class="conta-aviso" id="aviso-tela-conta" role="status"></p>
+      </form>
+      <p class="conta-rodape">Sem conta, o app funciona igual,<br>só neste aparelho.</p>
+      <p class="conta-assinatura" aria-hidden="true">Period<strong>X</strong> · Registre. Analise. Supere.</p>
     </dialog>
   </div>
   

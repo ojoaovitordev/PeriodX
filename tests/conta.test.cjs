@@ -88,3 +88,14 @@ test('mesclar em aparelho vazio traz fichas, histórico e nome preferido da cont
   assert.equal(resultado.catalogo.personalizados.length, 1);
   assert.doesNotThrow(() => run(`validarCatalogo(${JSON.stringify(resultado.catalogo)})`));
 });
+
+test('aceites: criar conta exige termos, maioridade e privacidade', () => {
+  assert.equal(run(`aceitesCompletos({ termos: true, maioridade: true, privacidade: true })`), true);
+  assert.equal(run(`aceitesCompletos({ termos: true, maioridade: true, privacidade: false })`), false);
+  assert.equal(run(`aceitesCompletos({})`), false);
+  const meta = run(`metadadosAceite('2026-12-24T18:00:00.000Z')`);
+  assert.equal(meta.termos_aceitos_em, '2026-12-24T18:00:00.000Z');
+  assert.equal(meta.privacidade_aceita_em, '2026-12-24T18:00:00.000Z');
+  assert.equal(meta.maioridade_confirmada, true);
+  assert.equal(meta.documentos_versao, '2026-12-24');
+});

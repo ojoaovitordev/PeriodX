@@ -77,6 +77,20 @@ function resumoLocal(catalogo) {
   };
 }
 
+// Aceites do cadastro: os três são obrigatórios para criar conta.
+const versaoDocumentos = "2026-12-24";
+function aceitesCompletos(aceites) {
+  return !!(aceites?.termos && aceites?.maioridade && aceites?.privacidade);
+}
+function metadadosAceite(agoraIso = new Date().toISOString()) {
+  return {
+    termos_aceitos_em: agoraIso,
+    maioridade_confirmada: true,
+    privacidade_aceita_em: agoraIso,
+    documentos_versao: versaoDocumentos
+  };
+}
+
 // Fila de envio: um item por registro; enfileirar de novo substitui o anterior.
 function enfileirar(fila, item) {
   const chave = item.tabela + ":" + (item.linha.id ?? item.linha.user_id);
@@ -301,26 +315,78 @@ if (typeof document !== "undefined") {
 
 function montarTelaConta() {
   const area = document.querySelector("#area-conta");
-  if (!area) return;
+  const tela = document.querySelector("#tela-conta");
+  if (!area || !tela) return;
   const aviso = area.querySelector("#aviso-conta");
-  const formulario = area.querySelector("#form-conta");
-  const logado = area.querySelector("#conta-logada");
+  const avisoTela = tela.querySelector("#aviso-tela-conta");
+  const formulario = tela.querySelector("#form-conta");
+  const deslogada = area.querySelector("#conta-deslogada");
+  const logada = area.querySelector("#conta-logada");
   const emailLogado = area.querySelector("#conta-email");
+  const titulo = tela.querySelector("#conta-titulo");
+  const subtitulo = tela.querySelector("#conta-subtitulo");
+  const abaEntrar = tela.querySelector("#aba-entrar");
+  const abaCriar = tela.querySelector("#aba-criar");
+  const aceites = tela.querySelector("#conta-aceites");
+  const enviar = tela.querySelector("#conta-enviar");
+  const avisoAceites = tela.querySelector("#conta-aviso-aceites");
+  const recuperarLinha = tela.querySelector("#conta-recuperar-linha");
+  const senhaCampo = tela.querySelector("#conta-senha");
+  let modo = "entrar";
+
+  function lerAceites() {
+    return {
+      termos: tela.querySelector("#aceite-termos").checked,
+      maioridade: tela.querySelector("#aceite-maioridade").checked,
+      privacidade: tela.querySelector("#aceite-privacidade").checked
+    };
+  }
+
+  function aplicarModo(novo) {
+    modo = novo;
+    const criando = modo === "criar";
+    abaEntrar.setAttribute("aria-selected", String(!criando));
+    abaCriar.setAttribute("aria-selected", String(criando));
+    titulo.textContent = criando ? "Crie sua conta." : "Que bom te ver de novo.";
+    subtitulo.textContent = criando
+      ? "Seu histórico salvo ao trocar de celular."
+      : "Entre para sincronizar seu histórico.";
+    aceites.hidden = !criando;
+    recuperarLinha.hidden = criando;
+    senhaCampo.autocomplete = criando ? "new-password" : "current-password";
+    senhaCampo.placeholder = criando ? "Mínimo de 6 caracteres" : "••••••••";
+    enviar.textContent = criando ? "Criar conta" : "Entrar";
+    atualizarBotao();
+  }
+
+  function atualizarBotao() {
+    const bloqueado = modo === "criar" && !aceitesCompletos(lerAceites());
+    enviar.disabled = bloqueado;
+    avisoAceites.hidden = !bloqueado;
+  }
+
+  abaEntrar.addEventListener("click", () => aplicarModo("entrar"));
+  abaCriar.addEventListener("click", () => aplicarModo("criar"));
+  aceites.addEventListener("change", atualizarBotao);
+  area.querySelector("#abrir-conta").addEventListener("click", () => {
+    aplicarModo("entrar");
+    avisoTela.textContent = contaConfigurada() ? "" :
+      "Conta ainda não ativada nesta versão. Seus dados seguem salvos neste aparelho.";
+    tela.showModal();
+  });
+  tela.querySelector("#fechar-conta").addEventListener("click", () => tela.close());
 
   async function atualizar() {
     const sessao = contaConfigurada() ? await sessaoValida() : null;
-    formulario.hidden = !!sessao;
-    logado.hidden = !sessao;
+    deslogada.hidden = !!sessao;
+    logada.hidden = !sessao;
     if (sessao) emailLogado.textContent = sessao.user.email;
-    if (!contaConfigurada()) {
-      aviso.textContent = "Conta ainda não ativada nesta versão. Seus dados seguem salvos neste aparelho.";
-      formulario.querySelectorAll("button, input").forEach(el => { el.disabled = true; });
-    }
     mostrarEstadoSync();
   }
 
   async function depoisDeEntrar(sessao) {
     salvarSessaoConta(sessao);
+    tela.close();
     await atualizar();
     if (localStorage.getItem(chaveImportado) === sessao.user.id) {
       await sincronizarAgora();
@@ -347,15 +413,18 @@ function montarTelaConta() {
 
   formulario.addEventListener("submit", async evento => {
     evento.preventDefault();
-    const email = area.querySelector("#conta-email-campo").value.trim();
-    const senha = area.querySelector("#conta-senha").value;
-    const acao = evento.submitter?.value ?? "entrar";
-    aviso.textContent = "Aguarde…";
+    if (modo === "criar" && !aceitesCompletos(lerAceites())) { atualizarBotao(); return; }
+    const email = tela.querySelector("#conta-email-campo").value.trim();
+    const senha = senhaCampo.value;
+    avisoTela.textContent = "Aguarde…";
     try {
-      if (acao === "criar") {
-        const dados = await chamarSupabase("/auth/v1/signup", { metodo: "POST", corpo: { email, password: senha } });
+      if (modo === "criar") {
+        const dados = await chamarSupabase("/auth/v1/signup", {
+          metodo: "POST",
+          corpo: { email, password: senha, data: metadadosAceite() }
+        });
         if (dados.access_token) await depoisDeEntrar(dados);
-        else aviso.textContent = "Conta criada. Confirme pelo e-mail que enviamos e depois entre aqui.";
+        else avisoTela.textContent = "Conta criada. Confirme pelo e-mail que enviamos e depois entre aqui.";
       } else {
         const dados = await chamarSupabase("/auth/v1/token?grant_type=password", {
           metodo: "POST", corpo: { email, password: senha }
@@ -363,20 +432,20 @@ function montarTelaConta() {
         await depoisDeEntrar(dados);
       }
     } catch (erro) {
-      aviso.textContent = erro.status === 400
+      avisoTela.textContent = erro.status === 400
         ? "E-mail ou senha não conferem, ou a conta ainda não foi confirmada pelo e-mail."
         : "Não deu para conectar agora. Seus dados seguem salvos neste aparelho.";
     }
   });
 
-  area.querySelector("#conta-recuperar").addEventListener("click", async () => {
-    const email = area.querySelector("#conta-email-campo").value.trim();
-    if (!email) { aviso.textContent = "Escreva seu e-mail acima para receber o link de recuperação."; return; }
+  tela.querySelector("#conta-recuperar").addEventListener("click", async () => {
+    const email = tela.querySelector("#conta-email-campo").value.trim();
+    if (!email) { avisoTela.textContent = "Escreva seu e-mail acima para receber o link de recuperação."; return; }
     try {
       await chamarSupabase("/auth/v1/recover", { metodo: "POST", corpo: { email } });
-      aviso.textContent = "Se houver conta com esse e-mail, o link de recuperação foi enviado.";
+      avisoTela.textContent = "Se houver conta com esse e-mail, o link de recuperação foi enviado.";
     } catch {
-      aviso.textContent = "Não deu para enviar agora. Tente de novo com conexão.";
+      avisoTela.textContent = "Não deu para enviar agora. Tente de novo com conexão.";
     }
   });
 
@@ -409,5 +478,6 @@ function montarTelaConta() {
     }
   });
 
+  aplicarModo("entrar");
   atualizar().catch(() => {});
 }

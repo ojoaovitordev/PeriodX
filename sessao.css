@@ -1,0 +1,249 @@
+/* O registro usa toda a largura útil do celular. A navegação da sessão fica no fluxo da página. */
+.sessao-aberta .menu-inferior { display: none; }
+.sessao-aberta .pagina-treino { padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); }
+.sessao-treino { display: grid; gap: var(--espaco-3); min-width: 0; }
+.barra-sessao {
+  display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem auto;
+  position: relative; min-height: 3rem; align-items: center;
+}
+.barra-sessao h1 { text-wrap: balance; font-size: clamp(.9375rem, 4.5vw, 1.25rem); }
+#titulo-sessao:focus { outline: none; }
+.menu-sessao summary, .ultima-sessao summary, .guia-instrucoes summary { list-style: none; }
+.sessao-treino summary::-webkit-details-marker { display: none; }
+.painel-opcoes {
+  position: absolute; z-index: 3; inset: calc(100% + .25rem) 0 auto auto;
+  width: min(16rem, calc(100vw - 2rem)); padding: .5rem; border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-campo); background: var(--fundo-secundario);
+  box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / 28%);
+}
+.painel-opcoes > :is(p, a, button) { padding: .45rem .6rem; overflow-wrap: anywhere; }
+.painel-opcoes .sessao-ficha { font-weight: 700; }
+.painel-opcoes .atividade-sessao {
+  display: flex; justify-content: space-between; gap: .5rem; margin-bottom: .25rem;
+  padding-top: 0; border-bottom: 1px solid var(--borda); color: var(--secundario); font-size: .8125rem;
+}
+.atividade-sessao time { font-variant-numeric: tabular-nums; }
+.painel-opcoes :is(a, button) {
+  display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 2.75rem;
+  border: 0; border-radius: .5rem; background: transparent; color: var(--texto);
+  font-size: .9rem; text-align: start; text-decoration: none;
+}
+.painel-opcoes :disabled { color: var(--desabilitado); }
+.painel-opcoes :is(a, button):not(:disabled):hover { background: var(--campo); }
+
+.indicadores-sessao {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(3.8rem, .8fr);
+  min-height: 4.75rem; padding: .45rem .2rem; font-variant-numeric: tabular-nums;
+}
+.indicadores-sessao > div {
+  position: relative; display: flex; flex-direction: column-reverse; align-items: center;
+  justify-content: center; gap: .2rem; min-width: 0; padding-inline: .25rem;
+}
+.indicadores-sessao > div + div::before {
+  position: absolute; inset: 14% auto 14% 0; width: 1px; background: var(--borda); content: "";
+}
+.indicadores-sessao dt { color: var(--secundario); font-size: .75rem; }
+.indicadores-sessao dd {
+  display: flex; align-items: center; gap: .3rem; max-width: 100%; font-weight: 700;
+  font-size: clamp(.875rem, 3.8vw, 1.15rem); line-height: 1.15; overflow-wrap: anywhere;
+}
+.indicadores-sessao dd .icone { width: 1.125rem; height: 1.125rem; color: var(--lima); }
+.indicadores-sessao .indicador-exercicio { min-height: 3.65rem; }
+.anel-exercicio {
+  position: absolute; width: 3.65rem; height: 3.65rem; left: 50%; top: 50%;
+  transform: translate(-50%, -50%); fill: none; stroke: var(--borda-forte); stroke-width: 3;
+}
+#arco-exercicio { stroke: var(--lima); stroke-linecap: round; }
+.indicador-exercicio dt { z-index: 0; font-size: .625rem; }
+#progresso-exercicio { position: relative; font-size: .9375rem; }
+
+.cartao-exercicio { display: grid; gap: .55rem; padding: .75rem; }
+.cabecalho-exercicio { display: flex; align-items: flex-start; gap: .55rem; }
+.cabecalho-exercicio > .icone { width: 1.35rem; height: 1.35rem; color: var(--lima); }
+.cabecalho-exercicio h2 { font-size: 1.125rem; }
+.cabecalho-exercicio p { margin-top: .12rem; color: var(--secundario); font-size: .8125rem; }
+#guia-atual, .registro-exercicio { min-width: 0; }
+#guia-atual .guia-movimento { position: relative; margin: 0; }
+#guia-atual .guia-movimento img {
+  display: block; width: 100%; height: clamp(7.75rem, 41vw, 10.75rem); object-fit: contain;
+  border-radius: var(--raio-campo); background: var(--preto);
+}
+#guia-atual .guia-movimento figcaption { margin: 0; }
+.guia-instrucoes summary {
+  position: absolute; top: 0; right: 0; width: 2.75rem; height: 2.75rem; display: grid; place-items: center;
+  color: var(--texto); border-radius: var(--raio-campo);
+}
+.guia-instrucoes summary > .icone {
+  padding: .2rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--fundo-secundario);
+}
+.guia-instrucoes summary:focus-visible { outline-offset: -3px; }
+.guia-instrucoes p, #guia-atual > .treino-aviso {
+  padding: .6rem; color: var(--secundario); font-size: .8125rem;
+}
+.comparador {
+  border-radius: var(--raio-campo); background: var(--campo);
+  margin-bottom: .4rem; font-variant-numeric: tabular-nums;
+}
+.ultima-sessao summary {
+  position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-block: .65rem; border-radius: var(--raio-campo);
+  font-size: .8125rem; font-weight: 600;
+}
+.leitura-serie { display: grid; gap: .18rem; align-content: start; padding-inline: .85rem; overflow-wrap: anywhere; }
+.leitura-serie + .leitura-serie { border-left: 1px solid var(--borda-forte); padding-right: 1.65rem; }
+.leitura-serie strong { font-size: clamp(1.0625rem, 5vw, 1.25rem); line-height: 1.2; letter-spacing: -.02em; }
+#resumo-sessao-anterior:empty::before { content: "—"; color: var(--secundario); }
+#titulo-hoje { color: var(--lima); }
+.ultima-sessao summary .icone {
+  position: absolute; right: .55rem; width: 1rem; height: 1rem; align-self: center; color: var(--secundario);
+}
+.ultima-sessao[open] summary .icone { transform: rotate(180deg); }
+#registro-anterior { padding: 0 .75rem .65rem; font-size: .8125rem; overflow-wrap: anywhere; }
+#titulo-referencia, #registro-anterior > p { color: var(--secundario); }
+#registro-anterior ul + p { margin-top: .75rem; }
+#diferenca-serie {
+  border-top: 1px solid var(--borda-forte); padding: .45rem .85rem;
+  display: grid; align-content: center; min-height: 3.4rem;
+  font-size: .875rem; line-height: 1.4; overflow-wrap: anywhere;
+}
+#diferenca-serie[data-estado="erro"] { color: var(--erro); }
+#diferenca-serie[data-estado="neutro"] { color: var(--secundario); }
+@media (min-height: 32rem) {
+  .comparador:not(:has(details[open])) { position: sticky; top: 0; z-index: 1; }
+}
+#registro-anterior ul { margin: .4rem 0 0; padding: 0; list-style: none; }
+#registro-anterior li { display: flex; justify-content: space-between; gap: .4rem; padding-block: .2rem; }
+
+.tabela-series { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.tabela-series th, .tabela-series td { padding: .1rem .2rem; text-align: center; }
+.tabela-series th:first-child { width: 2.25rem; }
+.tabela-series th:nth-child(3) { width: 148px; }
+@media (min-width: 25rem) {
+  .tabela-series th:nth-child(3) { width: 50%; }
+}
+.tabela-series th:last-child { width: 44px; }
+.tabela-series td:last-child { padding-inline: 0; }
+.tabela-series thead th { padding-block: .28rem; color: var(--secundario); font-size: .75rem; font-weight: 600; }
+.tabela-series thead .icone { width: 1rem; height: 1rem; }
+.tabela-series tbody th { color: var(--texto); font-size: .9375rem; font-weight: 650; }
+.tabela-series input[data-campo] {
+  width: 100%; max-width: 7rem; height: 48px; padding: .125rem; text-align: center;
+  font-size: 1.0625rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums;
+  scroll-margin-block: 9rem 5rem;
+}
+.tabela-series tr[aria-current] th { color: var(--lima); box-shadow: inset 2px 0 var(--lima); }
+.tabela-series button { scroll-margin-block: 9rem 5rem; }
+.tabela-series tr[aria-current] input { border-color: var(--secundario); }
+.tabela-series :focus-visible { outline-offset: -2px; }
+.controle-reps {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center;
+  max-width: 12.5rem; margin-inline: auto; border-radius: var(--raio-campo); background: var(--campo);
+}
+.controle-reps .passo-reps {
+  width: 44px; height: 48px; border: 0; padding: 0; background: transparent;
+  color: var(--texto); font-size: 1.375rem; border-radius: var(--raio-campo);
+}
+.passo-reps[aria-disabled="true"] { color: var(--desabilitado); }
+.passo-reps[aria-disabled="false"]:active { background: var(--lima-marca); color: var(--preto); }
+@media (prefers-reduced-motion: no-preference) {
+  .passo-reps { transition: background-color 90ms, color 90ms; }
+}
+@media (max-width: 22rem) {
+  .rotulo-carga { display: none; }
+  .tabela-series th:nth-child(3) { width: 136px; }
+  .cartao-exercicio { padding-inline: .45rem; }
+  .tabela-series th, .tabela-series td { padding-inline: .075rem; }
+  .ultima-sessao summary { font-size: .75rem; }
+  .leitura-serie { padding-left: .6rem; }
+  #diferenca-serie { font-size: .8125rem; padding-inline: .6rem; }
+}
+.tabela-series input::placeholder { color: var(--desabilitado); }
+.status-serie {
+  position: relative; display: inline-grid; width: 2.75rem; height: 2.75rem; place-items: center;
+  padding: 0; border: 0; border-radius: var(--raio-campo); background: transparent;
+}
+.status-serie::before, .status-serie .icone { grid-area: 1/1; }
+.status-serie::before {
+  width: 1.45rem; height: 1.45rem; border: 1.5px solid var(--borda-forte);
+  border-radius: .35rem; background: var(--campo); content: "";
+}
+.status-serie .icone { width: 1.1rem; height: 1.1rem; color: var(--preto); visibility: hidden; }
+.status-serie.concluida::before { border-color: var(--lima); background: var(--lima); }
+.status-serie.concluida .icone { visibility: visible; }
+.status-serie:not(:disabled):hover::before { border-color: var(--lima); }
+.acoes-registro { display: flex; align-items: center; gap: .25rem; margin-top: .3rem; }
+.acoes-registro .botao-icone { color: var(--lima); }
+.acoes-registro .botao-icone:disabled { background: transparent; color: var(--desabilitado); }
+.acao-serie { flex: 1; margin-left: .25rem; padding: .4rem; color: var(--lima); font-size: .875rem; }
+.acao-serie .icone { width: .95rem; height: .95rem; }
+#concluir-serie:not(:disabled) { color: var(--preto); }
+.acoes-registro .botao-icone:not(:disabled) { color: var(--secundario); }
+.estado-registro:not(:empty) { margin-top: .35rem; color: var(--secundario); font-size: .8125rem; }
+
+.descanso-sessao { display: flex; align-items: center; gap: var(--espaco-2); padding: .65rem .8rem; }
+.leitura-descanso { min-width: 0; margin-right: auto; }
+#titulo-descanso { display: flex; align-items: center; gap: .4rem; font-size: .875rem; letter-spacing: 0; }
+#titulo-descanso .icone { width: 1rem; height: 1rem; color: var(--lima); }
+#valor-descanso {
+  display: block; margin-top: .125rem; color: var(--texto); font-size: 1.65rem; font-weight: 700;
+  line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.toque-descanso { border-radius: 50%; background: var(--campo); }
+#controle-descanso { background: var(--acao); color: var(--preto); }
+.descanso-sessao .toque-descanso:disabled { background: var(--campo); color: var(--desabilitado); }
+.sessao-rodape { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.35fr); gap: .65rem; }
+.sessao-rodape .botao { min-height: 3rem; padding: .5rem; font-size: .875rem; }
+.sessao-rodape .icone { width: 1rem; height: 1rem; }
+.campos-descanso { display: grid; gap: var(--espaco-3); }
+.barra-preferencias { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+.barra-preferencias h2 { margin: 0; }
+.campos-descanso label { display: grid; gap: var(--espaco-1); font-size: .875rem; }
+.campos-descanso :is(input, select) { width: 100%; min-height: 2.75rem; font-size: 1rem; }
+#aviso-preferencias:not(:empty) { margin-top: .5rem; color: var(--erro); }
+#fechar-preferencias { width: 100%; margin-top: 1rem; }
+
+@media (min-width: 48rem) {
+  .cartao-exercicio { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 1rem; padding: 1rem; align-items: start; }
+  .cabecalho-exercicio { grid-column: 1 / -1; }
+  #guia-atual .guia-movimento img { height: auto; min-height: 9rem; max-height: 17rem; }
+  .indicadores-sessao, .descanso-sessao { padding-inline: 1rem; }
+}
+
+/* Estética da sessão: mesma estrutura, pele instagramável (aprovada em ilustração). */
+.sessao-aberta { --lima: #acfb0a; --lima-marca: #acfb0a; }
+.sessao-aberta body, body.sessao-aberta {
+  background:
+    radial-gradient(130% 55% at 85% -5%, rgb(172 251 10 / 16%), transparent 55%),
+    radial-gradient(120% 60% at 50% 0%, #1a1e22, #08090a 62%);
+  background-attachment: fixed;
+}
+.sessao-treino { gap: .8rem; }
+.sessao-treino .cartao {
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 1.25rem;
+  background: linear-gradient(165deg, rgb(255 255 255 / 5.5%), rgb(255 255 255 / 1.5%));
+  box-shadow: 0 .625rem 1.75rem rgb(0 0 0 / 35%);
+}
+.sessao-treino .indicadores-sessao dd { font-size: clamp(1rem, 4.4vw, 1.3rem); letter-spacing: -.01em; }
+.sessao-treino .cabecalho-exercicio h2 { font-size: 1.3rem; letter-spacing: -.02em; line-height: 1.15; }
+.sessao-treino .comparador { border-radius: 1rem; background: rgb(0 0 0 / 28%); }
+.sessao-treino .tabela-series input[data-campo] { border-radius: .75rem; background: rgb(255 255 255 / 6%); font-size: 1.125rem; }
+.sessao-treino .controle-reps { border-radius: .75rem; background: rgb(255 255 255 / 6%); }
+.sessao-treino .status-serie::before { border-radius: 50%; width: 1.6rem; height: 1.6rem; }
+.sessao-treino .status-serie.concluida::before { box-shadow: 0 0 .875rem rgb(172 251 10 / 55%); }
+.sessao-treino #valor-descanso {
+  color: var(--lima); font-size: 2.1rem; letter-spacing: -.02em;
+  text-shadow: 0 0 1.125rem rgb(172 251 10 / 45%);
+}
+.sessao-treino .botao-primario {
+  background: linear-gradient(180deg, #c2ff3d, #9df000);
+  box-shadow: 0 .75rem 1.875rem rgb(172 251 10 / 28%);
+}
+.sessao-rodape .botao { min-height: 3.4rem; border-radius: 1rem; font-size: .95rem; }
+.assinatura-sessao {
+  padding-top: .35rem; text-align: center; color: rgb(255 255 255 / 50%);
+  font-size: .6875rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase;
+}
+@media (min-width: 48rem) {
+  .cartao-exercicio { grid-template-columns: minmax(0, 1fr); }
+}

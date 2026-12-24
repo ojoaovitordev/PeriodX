@@ -2,231 +2,402 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101214">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" type="image/png" sizes="96x96" href="assets/icone.png">
   <title>PeriodX | Treino</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="preparacao.css">
+  <link rel="stylesheet" href="biblioteca.css">
+  <link rel="stylesheet" href="sessao.css">
+  <link rel="stylesheet" href="imersao.css">
+  <link rel="stylesheet" href="tempo.css">
+  <script src="tempo.js" defer></script>
+  <script src="interface.js" defer></script>
+  <script src="cronometros.js" defer></script>
+  <script src="ficha.js" defer></script>
+  <script src="biblioteca.js" defer></script>
+  <script src="guias.js" defer></script>
+  <script src="metricas.js" defer></script>
   <script src="treino.js" defer></script>
+  <script src="imersao.js" defer></script>
+  <script src="preparacao.js" defer></script>
+  <script src="conta-config.js" defer></script>
+  <script src="conta.js" defer></script>
 </head>
 
 <body class="tela-treino">
   <div class="pagina-treino">
-    <header class="cabecalho">
-      <a class="logo" href="index.html" aria-label="PeriodX, início">
-        <span class="logo-simbolo" aria-hidden="true">X</span>
-        <span>PERIOD<span class="logo-destaque">X</span></span>
-      </a>
-    </header>
-
     <main class="conteudo-treino">
-      <!-- Ficha do dia. O JavaScript usa esta lista para definir a ordem. -->
-      <section class="treino-card treino-do-dia" id="treino-do-dia"
-               aria-labelledby="titulo-treino-dia">
-        <h1 id="titulo-treino-dia" tabindex="-1">Treino do dia</h1>
-        <p class="nome-treino">Costas e Bíceps</p>
+      <p id="aviso-save" role="alert" tabindex="-1" hidden></p>
+      <div id="preparacao">
+        <header class="cabecalho cabecalho-preparacao">
+          <div class="titulo-pagina"><img class="marca-pagina" src="assets/marca-horizontal.webp" width="500" height="109" alt="PeriodX"><h1>Treino</h1></div>
+          <div class="acoes-cabecalho">
+            <button class="botao-icone" id="nova-ficha" type="button" aria-label="Adicionar ficha" aria-haspopup="dialog" title="Adicionar ficha">
+              <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#plus"></use></svg>
+            </button>
+            <details class="opcoes-preparacao">
+              <summary class="botao-icone" aria-label="Opções do treino" title="Opções do treino"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#ellipsis"></use></svg></summary>
+              <div><a href="index.html#backup-local">Backup local</a></div>
+            </details>
+          </div>
+        </header>
 
-        <details class="ficha-exercicios">
-          <summary>Exercícios da ficha (7)</summary>
-          <ol class="lista-exercicios">
-            <li>
-              <span class="nome-exercicio">Puxada alta</span>
-              <span aria-hidden="true">⠿</span>
-            </li>
-            <li>
-              <span class="nome-exercicio">Remada cavalinho máquina</span>
-              <span aria-hidden="true">⠿</span>
-            </li>
-            <li>
-              <span class="nome-exercicio">Remada máquina unilateral</span>
-              <span aria-hidden="true">⠿</span>
-            </li>
-            <li>
-              <span class="nome-exercicio">Puxada frente triângulo</span>
-              <span aria-hidden="true">⠿</span>
-            </li>
-            <li>
-              <span class="nome-exercicio">Crucifixo invertido máquina</span>
-              <span aria-hidden="true">⠿</span>
-            </li>
-            <li>
-              <span class="nome-exercicio">Rosca direta com halter</span>
-              <span aria-hidden="true">⠿</span>
-            </li>
-            <li>
-              <span class="nome-exercicio">Rosca martelo na polia</span>
-              <span aria-hidden="true">⠿</span>
-            </li>
-          </ol>
-        </details>
+        <div class="abas-treino" role="tablist" aria-label="Seções de treino">
+          <button type="button" id="aba-dia" role="tab" aria-selected="true" aria-controls="treino-do-dia">Treino do dia</button>
+          <button type="button" id="aba-meus" role="tab" aria-selected="false" aria-controls="meus-treinos" tabindex="-1">Meus treinos</button>
+        </div>
 
-        <button class="link-historico" type="button" disabled
-                aria-describedby="aviso-historico">
-          Último treino de Costas e Bíceps
-        </button>
-        <p class="treino-aviso" id="aviso-historico">
-          Histórico da última sessão desta ficha disponível em breve.
-        </p>
-      </section>
+        <section id="treino-do-dia" role="tabpanel" aria-labelledby="aba-dia">
+          <div id="sem-ficha" hidden>
+            <section class="cartao primeira-ficha">
+              <h2>Seu primeiro treino</h2>
+              <p>Escolha os exercícios e defina as séries da sua ficha.</p>
+              <button class="botao botao-primario" type="button" id="criar-primeira">Criar minha ficha</button>
+              <a href="index.html#backup-local">Importar backup</a>
+            </section>
+            <section id="ritmo-inicial"></section>
+          </div>
+          <div id="ciclo-treino" hidden>
+            <p id="dia-ciclo"></p>
+            <ol id="dias-ciclo" aria-label="Ordem do ciclo"></ol>
+            <p id="nota-ciclo" hidden></p>
+          </div>
+          <div class="cartao ficha-visual">
+            <details id="ficha-expansivel">
+              <summary class="ficha-cabecalho" id="resumo-ficha">
+                <svg class="icone marca-ficha" aria-hidden="true"><use href="assets/icones.svg#dumbbell"></use></svg>
+                <span>
+                  <strong class="nome-treino" id="titulo-treino-dia">Treino do dia</strong>
+                  <span id="contagem-ficha" class="legenda-ficha"></span>
+                </span>
+                <svg class="icone seta-ficha" aria-hidden="true"><use href="assets/icones.svg#chevron-down"></use></svg>
+              </summary>
+              <ol class="lista-exercicios" aria-label="Exercícios da ficha"></ol>
+            </details>
+            <button type="button" class="botao-icone" id="editar-do-dia" aria-label="Editar ficha do dia" aria-haspopup="dialog" title="Editar ficha"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#pencil"></use></svg></button>
+          </div>
+          <p class="treino-aviso" id="aviso-proximo-plano" hidden>As alterações da ficha valem para a próxima sessão.</p>
+          <div class="acoes-ficha">
+            <button class="botao" id="iniciar-treino" type="button" aria-controls="area-sessao" aria-expanded="false" disabled>Iniciar treino do dia</button>
+          </div>
+          <noscript>Ative o JavaScript para consultar sua ficha e registrar o treino.</noscript>
+          <section id="ritmo-resumo" hidden></section>
+          <div class="historico-ficha">
+            <p class="treino-aviso" id="resumo-historico" role="status"></p>
+            <details id="detalhes-historico" hidden>
+              <summary class="link-historico">Último treino</summary>
+              <ul class="home-series"></ul>
+            </details>
+          </div>
+        </section>
 
-      <section class="treino-card" aria-labelledby="titulo-disponiveis">
-        <h2 id="titulo-disponiveis">Treinos disponíveis</h2>
-        <p class="treino-aviso">Fichas de exemplo</p>
-        <ul class="fichas-exemplo">
-          <li>Costas e Bíceps <span>Treino do dia</span></li>
-          <li>Peito e Tríceps</li>
-          <li>Pernas</li>
-        </ul>
-      </section>
+        <section id="meus-treinos" role="tabpanel" aria-labelledby="aba-meus" hidden>
+          <p id="vazio-meus" hidden>Nenhuma ficha cadastrada. Use o botão + para criar a primeira.</p>
+          <ul class="catalogo-fichas" id="fichas-disponiveis" aria-label="Fichas de treino"></ul>
+        </section>
 
-      <section class="treino-card" aria-labelledby="titulo-personalizacao">
-        <h2 id="titulo-personalizacao">Personalização</h2>
-        <button class="treino-controle personalizar-treino" type="button"
-                disabled aria-describedby="aviso-personalizacao">
-          Personalizar treino
-        </button>
-        <p class="treino-aviso" id="aviso-personalizacao">Disponível em breve.</p>
-      </section>
+        <dialog class="periodx-dialog" id="biblioteca" aria-labelledby="titulo-biblioteca">
+          <header class="cabecalho-guia">
+            <h2 id="titulo-biblioteca">Adicionar exercício</h2>
+            <form method="dialog"><button class="botao-icone" aria-label="Fechar biblioteca"><svg class="icone" aria-hidden="true"><use href="assets/icones.svg#x"></use></svg></button></form>
+          </header>
+          <label class="busca-exercicios">
+            <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#search"></use></svg><span class="sr-only">Buscar exercício</span>
+            <input id="buscar-exercicio" type="search" placeholder="Nome, grupo ou equipamento" autocomplete="off">
+          </label>
+          <div class="filtros-biblioteca">
+            <label>Grupo muscular<select id="filtro-grupo"><option value="">Todos os grupos</option></select></label>
+            <label>Equipamento<select id="filtro-equipamento"><option value="">Todos os equipamentos</option></select></label>
+          </div>
+          <button class="botao botao-contorno" type="button" id="criar-personalizado" aria-haspopup="dialog"><svg class="icone" aria-hidden="true"><use href="assets/icones.svg#plus"></use></svg> Criar exercício personalizado</button>
+          <ul class="lista-exercicios catalogo-exercicios cartao" id="exercicios-biblioteca" aria-label="Biblioteca de exercícios"></ul>
+          <p class="treino-aviso" id="nenhum-exercicio" role="status" hidden>Nenhum exercício corresponde à busca.</p>
+        </dialog>
 
-      <!-- O script habilita o botão quando a ficha estiver pronta. -->
-      <button class="treino-controle botao-iniciar" id="iniciar-treino"
-              type="button" aria-controls="area-sessao" disabled>
-        Iniciar treino do dia
-      </button>
+        <dialog class="periodx-dialog" id="personalizado" aria-labelledby="titulo-personalizado">
+          <form id="form-personalizado">
+            <h2 id="titulo-personalizado">Criar exercício personalizado</h2>
+            <label>Nome do exercício<input id="nome-personalizado" required maxlength="100" autocomplete="off"></label>
+            <label>Grupo muscular<select id="grupo-personalizado" required></select></label>
+            <label>Equipamento<select id="equipamento-personalizado" required></select></label>
+            <label>Execução<select id="lado-personalizado" required><option value="">Selecione</option><option value="bilateral">Bilateral</option><option value="unilateral">Unilateral</option></select></label>
+            <div class="acoes-editor">
+              <button class="botao" type="button" id="cancelar-personalizado">Cancelar</button>
+              <button class="botao botao-primario" type="submit">Usar na ficha</button>
+            </div>
+          </form>
+        </dialog>
 
-      <!-- O contêiner controla a visibilidade sem interferir no grid da sessão. -->
+        <dialog class="periodx-dialog" id="guia-exercicio" aria-labelledby="nome-guia">
+          <header class="cabecalho-guia">
+            <div><h2 id="nome-guia"></h2><p class="legenda-ficha" id="grupo-guia"></p></div>
+            <form method="dialog"><button class="botao-icone" aria-label="Fechar guia"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#x"></use></svg></button></form>
+          </header>
+          <div id="conteudo-guia"></div>
+        </dialog>
+
+        <dialog class="periodx-dialog" id="editor-ficha" aria-labelledby="titulo-editor">
+          <form id="form-ficha">
+            <h2 id="titulo-editor">Editar ficha</h2>
+            <p class="treino-aviso" id="nota-editor" hidden>Você está editando a próxima sessão. O treino em andamento mantém sua composição.</p>
+            <label>Nome da ficha <input id="editar-nome" required maxlength="100" autocomplete="off"></label>
+            <fieldset>
+              <legend>Exercícios</legend>
+              <datalist id="nomes-guiados"></datalist>
+              <div id="editar-exercicios"></div>
+              <button class="botao" id="adicionar-exercicio" type="button" aria-haspopup="dialog"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#plus"></use></svg> Adicionar exercício</button>
+            </fieldset>
+            <p id="aviso-editor" role="status"></p>
+            <div class="acoes-editor">
+              <button class="botao" id="cancelar-edicao" type="button">Cancelar</button>
+              <button class="botao botao-primario" type="submit">Salvar ficha</button>
+            </div>
+          </form>
+        </dialog>
+      </div>
+
+
       <div id="area-sessao" hidden>
         <section class="sessao-treino" aria-labelledby="titulo-sessao">
-          <header class="sessao-topo">
-            <h2 id="titulo-sessao" tabindex="-1">Treino em andamento</h2>
-            <p class="sessao-ficha">Costas e Bíceps</p>
-            <p class="sessao-tempo-total">
-              Tempo total <span aria-label="Indisponível">—</span>
-            </p>
+          <header class="barra-sessao">
+            <button class="botao-icone" id="voltar-ficha" type="button" aria-label="Voltar à ficha" title="Voltar à ficha">
+              <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#arrow-left"/></svg>
+            </button>
+            <h1 id="titulo-sessao" tabindex="-1">Treino em andamento</h1>
+            <details id="opcoes-sessao" class="menu-sessao">
+              <summary class="botao-icone" role="button" aria-label="Opções da sessão" title="Opções da sessão">
+                <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#ellipsis"/></svg>
+              </summary>
+              <div class="painel-opcoes">
+                <p class="sessao-ficha"></p>
+                <button id="abrir-preferencias" type="button" aria-haspopup="dialog" aria-controls="preferencias-sessao">
+                  <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#settings"/></svg> Preferências de descanso
+                </button>
+                <a href="index.html#backup-local">
+                  <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#download"/></svg> Backup local
+                </a>
+                <button id="finalizar-treino" type="button" disabled>
+                  <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#flag"/></svg> Finalizar treino
+                </button>
+              </div>
+            </details>
+            <button class="botao" type="button" id="modo-imersao" aria-haspopup="dialog" aria-controls="opcoes-imersao">
+              <svg class="icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/>
+              </svg>
+              Modo imersão
+            </button>
           </header>
 
-          <button class="treino-controle escolher-exercicio" type="button" disabled>
-            <span>Escolher exercício</span>
-            <span class="posicao-exercicio" id="posicao-exercicio">1 de 7</span>
-          </button>
-
-          <section class="treino-card sessao-card" aria-labelledby="titulo-exercicio">
-            <header>
-              <h3 id="titulo-exercicio" tabindex="-1"
-                  aria-describedby="posicao-exercicio">Puxada alta</h3>
-            </header>
-
-            <!-- A tabela ilustrativa pertence apenas à Puxada alta. -->
-            <div id="exemplo-series">
-              <p class="treino-aviso" id="aviso-exemplo">
-                Dados fictícios de Puxada alta, exibidos apenas como exemplo.
-              </p>
-
-              <div class="series-rolagem" role="region"
-                   aria-label="Tabela de exemplo da Puxada alta" tabindex="0">
-                <table class="tabela-series" aria-describedby="aviso-exemplo">
-                  <thead>
-                    <tr>
-                      <th scope="col">Série</th>
-                      <th scope="col">Sessão anterior (exemplo)</th>
-                      <th scope="col">Hoje (kg)</th>
-                      <th scope="col">Reps</th>
-                      <th scope="col">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <th scope="row">1</th>
-                      <td>62,5 kg × 10</td>
-                      <td>
-                        <input type="text" value="62,5" readonly
-                               aria-label="Carga de exemplo da série 1, em kg">
-                      </td>
-                      <td>
-                        <input type="text" value="10" readonly
-                               aria-label="Repetições de exemplo da série 1">
-                      </td>
-                      <td>
-                        <span class="status-serie concluida" role="img"
-                              aria-label="Concluída no exemplo">✓</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row">2</th>
-                      <td>62,5 kg × 9</td>
-                      <td>
-                        <input type="text" value="62,5" readonly
-                               aria-label="Carga de exemplo da série 2, em kg">
-                      </td>
-                      <td>
-                        <input type="text" value="9" readonly
-                               aria-label="Repetições de exemplo da série 2">
-                      </td>
-                      <td>
-                        <span class="status-serie concluida" role="img"
-                              aria-label="Concluída no exemplo">✓</span>
-                      </td>
-                    </tr>
-                    <tr class="serie-selecionada">
-                      <th scope="row">3</th>
-                      <td>62,5 kg × 8</td>
-                      <td>
-                        <input type="text" value="62,5" readonly
-                               aria-label="Carga de exemplo da série 3, em kg">
-                      </td>
-                      <td>
-                        <input type="text" placeholder="—" readonly
-                               aria-label="Repetições de exemplo da série 3">
-                      </td>
-                      <td>
-                        <span class="status-serie" role="img"
-                              aria-label="Pendente no exemplo">—</span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div class="acoes-series">
-                <div class="acoes-serie-selecionada" role="group"
-                     aria-labelledby="titulo-acoes-serie">
-                  <p class="treino-aviso" id="titulo-acoes-serie">Série 3</p>
-                  <button class="treino-controle" type="button" disabled>Editar série</button>
-                  <button class="treino-controle" type="button" disabled>Duplicar série</button>
-                </div>
-                <button class="treino-controle" type="button" disabled>+ Adicionar série</button>
-              </div>
+          <dialog id="opcoes-imersao" class="periodx-dialog" aria-labelledby="titulo-imersao">
+            <div class="barra-preferencias">
+              <h2 id="titulo-imersao">Modo imersão</h2>
+              <button type="button" class="botao-icone" id="fechar-imersao" aria-label="Fechar opções">
+                <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#x"/></svg>
+              </button>
             </div>
+            <button type="button" data-modo="desativado">Desativado</button>
+            <button type="button" data-modo="serie">Só durante a série</button>
+            <button type="button" data-modo="completo">Durante a série e o descanso</button>
+          </dialog>
 
-            <p class="treino-aviso" id="aviso-sem-series" hidden>
-              Séries e histórico indisponíveis para este exercício nesta etapa.
-            </p>
-          </section>
+          <dl class="cartao indicadores-sessao" aria-label="Indicadores da sessão">
+            <div>
+              <dt>Tempo total</dt>
+              <dd><svg class="icone" aria-hidden="true"><use href="assets/icones.svg#timer"/></svg>
+                <time id="tempo-total" datetime="PT0S">00:00</time></dd>
+            </div>
+            <div>
+              <dt>Volume</dt>
+              <dd><svg class="icone" aria-hidden="true"><use href="assets/icones.svg#weight"/></svg>
+                <span><strong id="volume-total">0</strong> kg</span></dd>
+            </div>
+            <div class="indicador-exercicio">
+              <dt>Exercício</dt>
+              <dd>
+                <svg class="anel-exercicio" viewBox="0 0 64 64" aria-hidden="true">
+                  <circle cx="32" cy="32" r="29"/>
+                  <circle id="arco-exercicio" cx="32" cy="32" r="29" pathLength="100"
+                          transform="rotate(-90 32 32)" stroke-dasharray="100 100" stroke-dashoffset="100"/>
+                </svg>
+                <span id="progresso-exercicio"></span>
+              </dd>
+            </div>
+          </dl>
 
-          <section class="treino-card sessao-card" aria-labelledby="titulo-descanso">
-            <header>
-              <h3 id="titulo-descanso">Descanso</h3>
+          <section id="ritmo"></section>
+          <section class="cartao cartao-exercicio" aria-labelledby="titulo-exercicio">
+            <header class="cabecalho-exercicio">
+              <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#dumbbell"/></svg>
+              <div>
+                <h2 id="titulo-exercicio" tabindex="-1" aria-describedby="contexto-exercicio"></h2>
+                <p id="contexto-exercicio"><span id="grupo-exercicio"></span>Exercício <span id="posicao-exercicio"></span></p>
+              </div>
             </header>
-            <div class="descanso-conteudo">
-              <span class="valor-descanso" aria-label="Indisponível">—</span>
-              <button class="treino-controle" type="button" disabled>Pausar descanso</button>
+
+
+            <div class="registro-exercicio">
+              <div class="comparador">
+                <details id="ultima-sessao-exercicio" class="ultima-sessao">
+                  <summary>
+                    <span class="leitura-serie">
+                      <span id="titulo-referencia">Último treino</span>
+                      <strong id="resumo-sessao-anterior"></strong>
+                    </span>
+                    <span class="leitura-serie">
+                      <span id="titulo-hoje"></span>
+                      <strong id="resumo-hoje"></strong>
+                    </span>
+                    <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#chevron-down"/></svg>
+                    <span class="sr-only">Consultar histórico</span>
+                  </summary>
+                  <div id="registro-anterior"></div>
+                </details>
+                <p id="diferenca-serie" role="status" aria-atomic="true"></p>
+              </div>
+              <p class="sr-only" id="aviso-series">Cargas e repetições são salvas automaticamente neste navegador.</p>
+              <table class="tabela-series" aria-describedby="aviso-series">
+                <caption class="sr-only">Séries do exercício atual</caption>
+                <thead><tr>
+                  <th scope="col" aria-label="Série de hoje">Série</th>
+                  <th scope="col" aria-label="Carga em kg"><span class="rotulo-carga">Carga </span>(kg)</th>
+                  <th scope="col">Repetições</th>
+                  <th scope="col"><svg class="icone" aria-hidden="true"><use href="assets/icones.svg#check"/></svg>
+                    <span class="sr-only">Confirmação</span></th>
+                </tr></thead>
+                <tbody id="corpo-series"></tbody>
+              </table>
+              <div class="acoes-registro">
+                <button class="botao-icone" id="adicionar-serie" type="button" aria-label="Adicionar série" title="Adicionar série" disabled>
+                  <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#plus"/></svg>
+                </button>
+                <button class="botao-icone" id="duplicar-serie" type="button" aria-label="Duplicar última série" title="Duplicar última série" disabled>
+                  <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#copy"/></svg>
+                </button>
+                <button class="botao acao-serie" id="iniciar-serie" type="button">
+                  <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#play"/></svg><span>Iniciar primeira série</span>
+                </button>
+                <button class="botao botao-primario acao-serie" id="concluir-serie" type="button" aria-describedby="titulo-exercicio serie-em-foco resumo-hoje" hidden disabled>
+                  <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#check"/></svg> Concluir série
+                </button>
+              </div>
+              <span id="serie-em-foco" class="sr-only"></span>
+              <p class="estado-registro" id="mensagem-series" role="status"></p>
             </div>
           </section>
 
-          <section class="treino-card sessao-card" aria-labelledby="titulo-volume">
-            <header>
-              <h3 id="titulo-volume">Volume do treino</h3>
-            </header>
-            <p class="volume-acumulado"><strong>—</strong> <span>kg</span></p>
+          <section class="cartao descanso-sessao" aria-labelledby="titulo-descanso">
+            <div class="leitura-descanso">
+              <h2 id="titulo-descanso"><svg class="icone" aria-hidden="true"><use href="assets/icones.svg#timer"/></svg> Descanso</h2>
+              <time id="valor-descanso" datetime="PT0S">00:00</time>
+            </div>
+            <p class="sr-only" id="estado-serie" role="status" aria-atomic="true">Aguardando a primeira série.</p>
+            <button class="botao-icone toque-descanso" id="controle-descanso" type="button" aria-label="Iniciar descanso" title="Iniciar descanso">
+              <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#play"/></svg>
+            </button>
+            <button class="botao-icone toque-descanso" id="reiniciar-descanso" type="button" aria-label="Reiniciar descanso" title="Reiniciar descanso" disabled>
+              <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#rotate-ccw"/></svg>
+            </button>
           </section>
 
           <footer class="sessao-rodape">
-            <button class="treino-controle proximo-exercicio" id="proximo-exercicio"
-                    type="button" disabled>
-              Próximo exercício
+            <button class="botao" id="anterior-exercicio" type="button" aria-label="Exercício anterior" disabled>
+              <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#arrow-left"/></svg> Anterior
             </button>
-            <button class="treino-controle" type="button" disabled>Finalizar treino</button>
-            <button class="treino-controle" id="voltar-ficha" type="button">Voltar à ficha</button>
+            <button class="botao botao-primario" id="proximo-exercicio" type="button" disabled>
+              Próximo exercício <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#arrow-right"/></svg>
+            </button>
+            <button class="botao botao-primario" id="finalizar-ultimo" type="button" hidden disabled>
+              Finalizar treino <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#flag"/></svg>
+            </button>
           </footer>
+          <p id="aviso-finalizar" class="treino-aviso" hidden>Confirme ao menos uma série para finalizar.</p>
+          <p class="assinatura-sessao" aria-hidden="true">Registre. Analise. Supere.</p>
+
+          <dialog id="preferencias-sessao" class="periodx-dialog" aria-labelledby="titulo-preferencias">
+            <div class="barra-preferencias">
+              <h2 id="titulo-preferencias">Preferências de descanso</h2>
+              <button class="botao-icone" id="sair-preferencias" type="button" aria-label="Fechar preferências">
+                <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#x"/></svg>
+              </button>
+            </div>
+            <div class="campos-descanso">
+              <label>Duração do próximo descanso
+                <select id="duracao-descanso">
+                  <option value="30">30 segundos</option>
+                  <option value="60">60 segundos</option>
+                  <option value="90" selected>90 segundos</option>
+                  <option value="120">120 segundos</option>
+                  <option value="180">180 segundos</option>
+                  <option value="personalizado">Tempo personalizado</option>
+                </select>
+              </label>
+              <label id="campo-personalizado" hidden>Tempo personalizado (segundos)
+                <input id="segundos-personalizados" type="number" inputmode="numeric" min="1" step="1" required aria-describedby="aviso-preferencias">
+              </label>
+              <label>Tolerância do treino
+                <select id="modo-tolerancia">
+                  <option value="serie">Automática por série prevista</option>
+                  <option value="treino">Manual · minutos por treino</option>
+                </select>
+              </label>
+              <label><span id="unidade-tolerancia">Segundos por série</span>
+                <input id="valor-tolerancia" type="number" min="0" step="1" inputmode="numeric" required aria-describedby="previa-tolerancia aviso-preferencias">
+              </label>
+              <p id="previa-tolerancia" role="status"></p>
+              <p>A reserva vale para o treino inteiro. Use 0 para desativar. Ao concluir, o novo valor se aplica a todas as pausas desta sessão e aos próximos treinos.</p>
+            </div>
+            <p class="treino-aviso" id="aviso-preferencias" role="status"></p>
+            <button id="fechar-preferencias" type="button" class="botao botao-primario">Concluído</button>
+          </dialog>
+        </section>
+
+        <section id="imersao" aria-label="Treino em modo imersão" hidden>
+          <img src="assets/marca-horizontal.webp" alt="PeriodX" class="marca-imersao">
+          <div class="nucleo-imersao">
+            <div class="balao-imersao" tabindex="-1" role="group" aria-labelledby="nome-imersao">
+              <h2 id="nome-imersao"></h2>
+              <div id="serie-imersao">
+                <p id="posicao-imersao"></p>
+                <div class="valores-imersao">
+                  <label>
+                    <input id="carga-imersao" inputmode="decimal" autocomplete="off" placeholder="–" aria-describedby="erro-imersao">
+                    <span>Carga (kg) <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#pencil"/></svg></span>
+                  </label>
+                  <label>
+                    <input id="reps-imersao" inputmode="numeric" autocomplete="off" placeholder="–" aria-describedby="erro-imersao">
+                    <span>Repetições <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#pencil"/></svg></span>
+                  </label>
+                </div>
+              </div>
+              <div id="descanso-imersao" hidden>
+                <time id="saldo-imersao" role="timer"></time>
+                <p id="proxima-imersao"></p>
+              </div>
+            </div>
+            <div class="acoes-imersao">
+              <p id="erro-imersao" role="alert"></p>
+              <button type="button" class="botao botao-primario" id="concluir-imersao">
+                <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#check"/></svg> Concluir série
+              </button>
+              <div id="relogio-serie" hidden>
+                <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#timer"/></svg>
+                <time id="tempo-serie" role="timer" aria-label="Tempo da série atual" datetime="PT0S">00:00</time>
+              </div>
+              <button type="button" class="botao botao-primario" id="iniciar-imersao" hidden>
+                <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#play"/></svg>
+                <span>Iniciar próxima série</span>
+              </button>
+              <button type="button" class="botao" id="pausa-imersao" hidden></button>
+            </div>
+          </div>
+          <button type="button" class="botao-icone" id="sair-imersao" aria-label="Sair da imersão" title="Sair da imersão">
+            <svg class="icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>
+            </svg>
+          </button>
         </section>
       </div>
     </main>
@@ -234,20 +405,24 @@
 
   <nav class="menu-inferior" aria-label="Navegação principal">
     <a href="index.html">
-      <span class="menu-icone" aria-hidden="true">⌂</span>
-      Início
+      <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#house"/></svg>
+      <span>Início</span>
     </a>
     <a href="treino.html" aria-current="page">
-      <span class="menu-icone" aria-hidden="true">⇆</span>
-      Treino
+      <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#dumbbell"/></svg>
+      <span>Treino</span>
+    </a>
+    <a href="comunidade.html">
+      <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#users"/></svg>
+      <span>Comuni<wbr>dade</span>
     </a>
     <span role="link" aria-disabled="true">
-      <span class="menu-icone" aria-hidden="true">↗</span>
-      Progressão
+      <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#chart-column"/></svg>
+      <span>Progressão</span>
     </span>
     <span role="link" aria-disabled="true">
-      <span class="menu-icone" aria-hidden="true">▦</span>
-      Periodização
+      <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#calendar"/></svg>
+      <span>Periodi<wbr>zação</span>
     </span>
   </nav>
 </body>

@@ -1,0 +1,142 @@
+/* Preparação, fichas e biblioteca */
+#preparacao { min-width: 0; }
+.cabecalho-preparacao { margin-bottom: .5rem; }
+.opcoes-preparacao { position: relative; }
+.opcoes-preparacao summary { list-style: none; }
+.opcoes-preparacao summary::-webkit-details-marker { display: none; }
+.opcoes-preparacao summary .icone { transform: rotate(90deg); }
+.opcoes-preparacao > div {
+  position: absolute; top: 100%; right: 0; z-index: 3;
+  min-width: 9rem; padding: .25rem; border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-campo); background: var(--campo);
+}
+.opcoes-preparacao a { display: flex; align-items: center; min-height: 2.75rem; padding: .5rem .75rem; color: var(--texto); }
+.abas-treino {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .375rem;
+  margin-bottom: 1rem;
+}
+.abas-treino button {
+  min-width: 0; min-height: 2.75rem; padding: .375rem .125rem; border: 1px solid var(--borda);
+  border-radius: var(--raio-campo); background: var(--card); color: var(--texto);
+  font-size: .875rem; font-weight: 650; line-height: 1.2;
+}
+.abas-treino button[aria-selected="true"] { color: var(--preto); background: var(--acao); border-color: transparent; }
+#ciclo-treino { margin-block: 1.25rem; font-size: .875rem; }
+#dia-ciclo { font-weight: 650; }
+#dias-ciclo {
+  display: flex; list-style: none; padding: 0; gap: .25rem;
+  margin: .625rem 0 0; font-weight: 650;
+}
+#dias-ciclo li {
+  flex: 1; min-width: 0; display: grid; place-items: center; height: 2.25rem;
+  border-radius: .625rem; color: var(--secundario); background: var(--card-original);
+}
+#dias-ciclo .descanso { background: transparent; border: 1px dashed var(--borda-forte); }
+#dias-ciclo .icone { width: 1rem; height: 1rem; }
+#dias-ciclo [aria-current="step"] { color: var(--preto); background: var(--lima); border: 0; }
+#nota-ciclo { margin-top: .625rem; color: var(--secundario); }
+.catalogo-fichas .dia-descanso { display: flex; gap: .5rem; color: var(--secundario); font-size: .875rem; }
+.ficha-visual { padding: 0; position: relative; }
+.ficha-cabecalho {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem;
+  padding: .875rem 3.65rem .875rem .875rem; min-height: 4.5rem;
+  border-radius: var(--raio); list-style: none;
+}
+.ficha-cabecalho::-webkit-details-marker { display: none; }
+.ficha-cabecalho .marca-ficha { width: 1.65rem; height: 1.65rem; color: var(--lima); transform: rotate(-28deg); }
+.ficha-cabecalho .nome-treino { display: block; font-size: 1.15rem; overflow-wrap: anywhere; }
+.ficha-cabecalho .legenda-ficha { display: block; }
+.seta-ficha { width: 1rem; height: 1rem; transition: transform 160ms ease; }
+#ficha-expansivel[open] .seta-ficha { transform: rotate(180deg); }
+#editar-do-dia { position: absolute; top: .875rem; right: .375rem; color: var(--secundario); }
+@supports (interpolate-size: allow-keywords) {
+  #ficha-expansivel::details-content {
+    interpolate-size: allow-keywords; block-size: 0; overflow: clip;
+    transition: block-size 160ms ease, content-visibility 160ms allow-discrete;
+  }
+  #ficha-expansivel[open]::details-content { block-size: auto; }
+}
+.legenda-ficha, .texto-exercicio small { color: var(--secundario); font-size: .8125rem; line-height: 1.3; }
+.legenda-ficha { margin-top: .2rem; }
+.lista-exercicios, .catalogo-fichas { margin: 0; padding: 0; list-style: none; }
+.lista-exercicios > li { margin-inline: .75rem; border-top: 1px solid var(--borda); }
+.linha-exercicio {
+  display: grid; width: 100%; min-height: 3.875rem; grid-template-columns: 3rem minmax(0,1fr) auto;
+  align-items: center; gap: .625rem; padding: .375rem 0;
+  border: 0; border-radius: .25rem; color: var(--texto); background: transparent; text-align: left;
+}
+.linha-exercicio > .icone { width: 1rem; height: 1rem; color: var(--secundario); }
+.miniatura-exercicio {
+  display: grid; place-items: center; width: 3rem; height: 3.1rem; overflow: hidden;
+  border-radius: .5rem; background: var(--fundo); color: var(--secundario);
+}
+.miniatura-exercicio img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.midia-exercicio { display: grid; place-items: center; width: 100%; aspect-ratio: 2 / 1; overflow: hidden; border-radius: .5rem; }
+.midia-exercicio[hidden] { display: none; }
+.midia-exercicio img { width: 100%; height: 100%; object-fit: contain; min-width: 0; }
+.midia-thumbnail { height: 100%; aspect-ratio: 1; }
+.midia-placeholder { background: var(--fundo); border: 1px solid var(--borda); color: var(--lima); }
+.midia-placeholder .icone { width: 25%; height: 50%; max-height: 4rem; }
+.texto-exercicio { display: grid; gap: .15rem; min-width: 0; overflow-wrap: anywhere; }
+.texto-exercicio strong { font-size: .9375rem; font-weight: 620; line-height: 1.25; }
+.numero-exercicio { color: var(--lima); font-variant-numeric: tabular-nums; font-size: .8125rem; }
+.acoes-ficha { display: grid; gap: .5rem; margin-top: 1rem; }
+#iniciar-treino { min-height: 3rem; font-weight: 700; }
+#iniciar-treino:not(:disabled) { background: var(--acao); color: var(--preto); }
+#iniciar-treino.continuar:not(:disabled) {
+  background: color-mix(in srgb, var(--lima-marca) 46%, var(--preto));
+  border-color: var(--lima-marca); color: white;
+}
+#iniciar-treino:active:not(:disabled) { transform: translateY(1px); }
+#aviso-proximo-plano, .historico-ficha { margin-top: .75rem; }
+.historico-ficha { text-align: start; }
+.historico-ficha summary, #preparacao .guia-movimento summary { color: var(--lima); min-height: 2.75rem; padding: .65rem 0; }
+.catalogo-fichas { display: grid; gap: .75rem; }
+.catalogo-fichas > li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: .5rem; }
+.acoes-ficha-catalogo { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
+.acoes-ficha-catalogo .treino-controle { min-height: 2.75rem; padding-inline: .65rem; }
+.catalogo-fichas .treino-controle, .ficha-hoje { grid-column: 1/-1; justify-self: start; }
+.ficha-hoje { display: inline-flex; align-items: center; gap: .35rem; color: var(--lima); font-size: .8125rem; }
+.ficha-hoje .icone { width: 1rem; }
+.busca-exercicios { position: relative; display: flex; align-items: center; margin-bottom: .75rem; }
+.busca-exercicios .icone { position: absolute; left: .75rem; color: var(--secundario); }
+.busca-exercicios #buscar-exercicio { padding-left: 2.5rem; width: 100%; min-height: 2.75rem; }
+.catalogo-exercicios > li:first-child { border-top: 0; }
+
+.cabecalho-guia { display: flex; align-items: start; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; }
+#guia-exercicio h2, #form-ficha h2 { margin: 0; }
+#preparacao .guia-movimento img { display: block; width: 100%; max-height: 17rem; object-fit: contain; border-radius: .5rem; }
+#preparacao .guia-movimento figcaption { margin-block: .75rem .25rem; color: var(--secundario); font-size: .875rem; }
+#form-ficha, #editar-exercicios, #form-ficha label { display: grid; gap: .6rem; min-width: 0; }
+#form-ficha { gap: 1rem; }
+#form-ficha label { color: var(--secundario); font-size: .875rem; gap: .3rem; }
+#form-ficha :is(input, select) { min-height: 2.75rem; width: 100%; min-width: 0; }
+#form-ficha fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+#form-ficha legend { font-weight: 650; margin-bottom: .5rem; }
+.exercicio-editor {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; min-width: 0;
+  background: var(--card); border: 1px solid var(--borda); border-radius: var(--raio-campo); padding: .625rem;
+}
+.controles-editor { justify-content: end; gap: .2rem; }
+.controles-editor .alca-arraste { margin-inline-end: auto; }
+.alca-arraste {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; touch-action: none;
+  cursor: grab; user-select: none; color: var(--secundario);
+}
+.destino-arraste { outline: 2px dashed var(--lima); }
+#form-ficha details { min-width: 0; }
+#form-ficha summary { padding-block: .6rem; min-height: 2.75rem; font-size: .875rem; color: var(--texto); }
+#form-ficha details > label { margin-block: .5rem; }
+.quantidade-editor { display: flex; gap: .5rem; align-items: center; grid-column: 1/-1; flex-wrap: wrap; }
+.quantidade-editor > span { margin-right: auto; font-size: .875rem; }
+.quantidade-editor > button { width: 2.75rem; }
+.prescricao-editor { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .5rem; }
+#form-ficha > .acoes-editor { display: flex; gap: .5rem; justify-content: end; }
+#adicionar-exercicio { margin-top: .75rem; }
+#aviso-editor { color: var(--alerta); }
+@media (hover:hover) {
+  .linha-exercicio:hover, .abas-treino button[aria-selected="false"]:hover { background: var(--campo); }
+}
+@media (min-width: 42rem) {
+  .catalogo-fichas { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

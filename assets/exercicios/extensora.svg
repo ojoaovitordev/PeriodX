@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 416 189" role="img"><title>Cadeira extensora</title><desc>Sente-se com as costas apoiadas e o rolo à frente da parte baixa das pernas. Estenda os joelhos para elevar o rolo e retorne com controle.</desc><g transform="translate(4 4)"><rect width="200" height="181" rx="12" fill="#1c282f"/><text x="12" y="18" font-family="Arial,sans-serif" font-weight="bold" font-size="10.5" fill="#c6d6dd">INÍCIO</text><polyline points="24,169 176,169" fill="none" stroke="#42545d" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="60,160 63,113 89,113" fill="none" stroke="#657d89" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="62,115 85,115" fill="none" stroke="#466576" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><polyline points="59,108 57,64" fill="none" stroke="#466576" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><polyline points="103,118 110,154" fill="none" stroke="#657d89" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><g transform="matrix(0.2017 -0.9795 0.34 0.07 71 109)">
+<path d="M-5 -8 Q-9 0 -8 30 C-7 57 -5 72 -4.5 96 Q-4 111 1 109 Q5 108 5 95 C5 76 8 62 8 36 Q8 3 4 -8Z" fill="#e5a778"/>
+<path d="M6 31 C7.5 48 5.6 72 3.8 87 Q2.8 101 0.5 94 C-2 84 -3.5 65 -2.4 44 Q1 38 6 31Z" fill="#acd629"/>
+<path d="M-8 -6 Q-4 -15 4 -10 Q8 -6 8.4 4 L8.6 32 Q1 38 -8.5 34 L-8.6 10Z" fill="#354a59"/>
+</g><g transform="matrix(0.9915 -0.1305 0.05 0.38 105 116)">
+<path d="M-4.5 0 Q-4.8 -10 -1 -11 Q3.5 -12 4 0 Q5.2 18 4.5 32 C4 54 2.8 74 2.7 100 Q0 106 -2.6 100 C-2.8 72 -6 58 -6 36 Q-6.1 16 -4.5 0Z" fill="#e5a778"/>
+</g><polyline points="110,154 120,158" fill="none" stroke="#c5d0d2" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><g transform="matrix(0.9915 -0.1305 0.05 0.38 66 69)">
+<path d="M-3 -4 L-2.8 -23 Q0 -25 3.3 -25 L5 -4Z" fill="#e5a778"/>
+<path d="M-5 -9 Q-1 -18 5 -9 C10 -4 12 13 11 25 C11 41 8 53 7.5 68 Q7 80 8 87 L-8.5 91 C-8 70 -7 57 -9.5 39 Q-13 14 -8 0Z" fill="#e5a778"/>
+<path d="M-8.6 81 Q0 85 8 79 L8.5 99 Q7.4 110 0 111 Q-10 111 -10 97Z" fill="#354a59"/>
+</g><ellipse cx="67" cy="52" rx="8" ry="10" fill="#e5a778"/><path d="M59 51 q-2 -14 9 -12 q9 0 8 10 q-6 2 -11 -2z" fill="#35414a"/><g transform="matrix(0.9751 -0.2216 0.05 0.22 69 72)">
+<path d="M-4.2 -6 C-2 -17 2.3 -17 4.6 -5 Q6.5 12 5 28 C4.5 43 5.4 51 4.3 70 Q3.1 93 3.3 100 Q0 111 -3.2 101 C-3.3 88 -5 68 -5.3 49 Q-6.3 16 -4.2 -6Z" fill="#e5a778"/>
+</g><g transform="matrix(0.9216 -0.3881 0.08 0.19 74 94)">
+<path d="M-3.3 -1 Q-3.4 -10 0 -10 Q3.3 -9 3.5 0 Q4.7 17 3.9 37 L2.3 98 Q0 105 -2.3 98 C-2.2 72 -4 55 -4.4 33 Q-4.7 14 -3.3 -1Z" fill="#e5a778"/>
+</g><ellipse cx="82" cy="113" rx="3.2" ry="3.2" fill="#f4c59d"/><ellipse cx="109" cy="149" rx="6" ry="7" fill="#d5ff61"/></g><g transform="translate(212 4)"><rect width="200" height="181" rx="12" fill="#1c282f"/><text x="12" y="18" font-family="Arial,sans-serif" font-weight="bold" font-size="10.5" fill="#d5ff61">MOVIMENTO</text><polyline points="24,169 176,169" fill="none" stroke="#42545d" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="60,160 63,113 89,113" fill="none" stroke="#657d89" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="62,115 85,115" fill="none" stroke="#466576" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><polyline points="59,108 57,64" fill="none" stroke="#466576" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><polyline points="103,118 150,122" fill="none" stroke="#657d89" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><g transform="matrix(0.2017 -0.9795 0.34 0.07 71 109)">
+<path d="M-5 -8 Q-9 0 -8 30 C-7 57 -5 72 -4.5 96 Q-4 111 1 109 Q5 108 5 95 C5 76 8 62 8 36 Q8 3 4 -8Z" fill="#e5a778"/>
+<path d="M6 31 C7.5 48 5.6 72 3.8 87 Q2.8 101 0.5 94 C-2 84 -3.5 65 -2.4 44 Q1 38 6 31Z" fill="#acd629"/>
+<path d="M-8 -6 Q-4 -15 4 -10 Q8 -6 8.4 4 L8.6 32 Q1 38 -8.5 34 L-8.6 10Z" fill="#354a59"/>
+</g><g transform="matrix(0.1322 -0.9912 0.45 0.06 105 116)">
+<path d="M-4.5 0 Q-4.8 -10 -1 -11 Q3.5 -12 4 0 Q5.2 18 4.5 32 C4 54 2.8 74 2.7 100 Q0 106 -2.6 100 C-2.8 72 -6 58 -6 36 Q-6.1 16 -4.5 0Z" fill="#e5a778"/>
+</g><polyline points="150,122 162,122" fill="none" stroke="#c5d0d2" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><g transform="matrix(0.9915 -0.1305 0.05 0.38 66 69)">
+<path d="M-3 -4 L-2.8 -23 Q0 -25 3.3 -25 L5 -4Z" fill="#e5a778"/>
+<path d="M-5 -9 Q-1 -18 5 -9 C10 -4 12 13 11 25 C11 41 8 53 7.5 68 Q7 80 8 87 L-8.5 91 C-8 70 -7 57 -9.5 39 Q-13 14 -8 0Z" fill="#e5a778"/>
+<path d="M-8.6 81 Q0 85 8 79 L8.5 99 Q7.4 110 0 111 Q-10 111 -10 97Z" fill="#354a59"/>
+</g><ellipse cx="67" cy="52" rx="8" ry="10" fill="#e5a778"/><path d="M59 51 q-2 -14 9 -12 q9 0 8 10 q-6 2 -11 -2z" fill="#35414a"/><g transform="matrix(0.9751 -0.2216 0.05 0.22 69 72)">
+<path d="M-4.2 -6 C-2 -17 2.3 -17 4.6 -5 Q6.5 12 5 28 C4.5 43 5.4 51 4.3 70 Q3.1 93 3.3 100 Q0 111 -3.2 101 C-3.3 88 -5 68 -5.3 49 Q-6.3 16 -4.2 -6Z" fill="#e5a778"/>
+</g><g transform="matrix(0.9216 -0.3881 0.08 0.19 74 94)">
+<path d="M-3.3 -1 Q-3.4 -10 0 -10 Q3.3 -9 3.5 0 Q4.7 17 3.9 37 L2.3 98 Q0 105 -2.3 98 C-2.2 72 -4 55 -4.4 33 Q-4.7 14 -3.3 -1Z" fill="#e5a778"/>
+</g><ellipse cx="82" cy="113" rx="3.2" ry="3.2" fill="#f4c59d"/><ellipse cx="142" cy="123" rx="6" ry="7" fill="#d5ff61"/></g></svg>

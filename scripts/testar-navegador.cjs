@@ -24,6 +24,11 @@ async function testar(roteiro, url) {
   }
   try {
     await comando("open", url);
+    if (["treino", "cronometros", "interface", "biblioteca", "evolucao"].includes(roteiro)) {
+      const modelos = JSON.stringify(require("../tests/modelos.cjs"));
+      await comando("run-code", "async page => page.evaluate(modelos => localStorage.setItem(chaveFicha, " +
+        "JSON.stringify({ treinoDiaId: modelos[0].id, treinos: modelos.map(fichaDoModelo) })), " + modelos + ")");
+    }
     const resposta = await comando("run-code", "--filename", `tests/navegador/${roteiro}.js`);
     if (resposta === undefined) throw new Error(`O roteiro ${roteiro} terminou sem resultado.`);
     const resultado = JSON.parse(resposta);

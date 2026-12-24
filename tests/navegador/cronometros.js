@@ -68,13 +68,13 @@
   await principal.clock.install({ time: inicio - 60_000 });
   await principal.clock.pauseAt(inicio);
   await abrirAba();
-  conferir(await ler() === null && await elemento("treino-do-dia").isVisible() &&
+  conferir((await ficha()).atual === null && await elemento("treino-do-dia").isVisible() &&
     await elemento("fichas-disponiveis").isHidden() && await elemento("area-sessao").isHidden(),
-    "Uma origem vazia deve apresentar a preparação.");
+    "Uma ficha sem sessão deve apresentar a preparação.");
   await botao("Iniciar treino do dia").click();
   await avancar(8000);
   await relogios("00:00", "00:00");
-  conferir(await elemento("tempo-total").textContent() === "00:00:08", "Tempo total deve incluir a espera inicial.");
+  conferir(await elemento("tempo-total").textContent() === "00:08", "Tempo total deve incluir a espera inicial.");
   conferir(await elemento("duracao-descanso").inputValue() === "90" && await elemento("iniciar-treino").isHidden(),
     "Uma sessão nova deve aguardar em modo manual com descanso de 90 segundos.");
   await botao("Iniciar primeira série").press("Enter");
@@ -153,7 +153,7 @@
   const previstas = (await ficha()).cronometros.seriesPrevistas;
   conferir(previstas > 0 && previstas < 31 && await elemento("valor-tolerancia").inputValue() === "30", "Reserva automática inicial.");
   await elemento("modo-tolerancia").selectOption("treino");
-  conferir(await elemento("valor-tolerancia").inputValue() === "15", "O total fixo começa em 15 min.");
+  conferir(await elemento("valor-tolerancia").inputValue() === "0", "O total fixo começa zerado.");
   await elemento("valor-tolerancia").fill("-1");
   conferir(await elemento("fechar-preferencias").isDisabled(), "Valor inválido não pode ser salvo.");
   await elemento("valor-tolerancia").fill("15");

@@ -14,7 +14,7 @@ async (page) => {
   conferir(await metricas.isVisible() && await seletor.isHidden() && await grafico.isHidden() &&
     await page.getByText("Nenhum treino finalizado nesta semana.", { exact: true }).isVisible() &&
     await page.getByText("Finalize seu primeiro treino para ver o volume por dia.").isVisible() &&
-    await page.getByRole("link", { name: "Iniciar treino", exact: true }).getAttribute("href") === "treino.html#iniciar" &&
+    await page.getByRole("link", { name: "Criar minha ficha", exact: true }).getAttribute("href") === "treino.html#criar" &&
     await page.evaluate(chave => localStorage.getItem(chave), chave) === null,
   "A origem vazia precisa explicar os dois estados sem inventar números.");
   casos.push("Resumo e evolução têm estados vazios para quem começa");

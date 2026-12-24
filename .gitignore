@@ -2,6 +2,7 @@ node_modules/
 .playwright/
 .playwright-cli/
 output/
+dist/
 *.log
 .vercel/
 .env*

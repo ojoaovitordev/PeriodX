@@ -9,7 +9,7 @@
   --texto: #f7f8fa;
   --secundario: #adb6c2;
   --desabilitado: #939a9f;
-  --fundo: color-mix(in srgb, var(--grafite) 50%, var(--preto));
+  --fundo: #000;
   --fundo-secundario: var(--grafite);
   --card: color-mix(in srgb, var(--card-original) 62%, var(--preto));
   --campo: var(--card-original);

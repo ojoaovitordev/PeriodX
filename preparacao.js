@@ -344,7 +344,20 @@ function mostrarCiclo({ dias, indice, descanso, treino }) {
 function atualizarFicha() {
   const hoje = diaDoCiclo(catalogo);
   estado = hoje.treino;
-  exercicios = estado.exercicios;
+  exercicios = estado?.exercicios ?? [];
+  botaoIniciar.disabled = !estado;
+  document.querySelector("#sem-ficha").hidden = Boolean(estado) || leituraBloqueada;
+  document.querySelector("#nova-ficha").disabled = leituraBloqueada;
+  document.querySelector("#vazio-meus").hidden = Boolean(estado);
+  for (const item of ficha.children) {
+    if (item.id !== "sem-ficha") item.hidden = !estado;
+  }
+  if (!estado) {
+    ritmoInicial.mostrar({ duracaoMs: 0, ativoMs: 0, descansoMs: 0, pausasMs: 0, ociosoMs: 0,
+      seriesPrevistas: 0, tolerancia: toleranciaPadrao, toleranciaTotalMs: 0 });
+    atualizarCatalogo();
+    return;
+  }
   mostrarCiclo(hoje);
   const plano = planoDaFicha(estado);
   ficha.querySelector(".nome-treino").textContent = plano.nome;
@@ -354,6 +367,8 @@ function atualizarFicha() {
   const ultima = consultarHistorico({ treinos: [estado] }).ultimaSessao;
   ficha.querySelector(".link-historico").textContent = ultima ? "Último treino de " + ultima.nome : "Último treino";
   mostrarSessaoHistorica(ultima, estado);
+  ritmoResumo.mostrar(ultima);
+  ritmoResumo.expandir(false);
   if (leituraBloqueada) document.querySelector("#resumo-historico").textContent = "Histórico indisponível.";
   lista.replaceChildren(...plano.exercicios.map((ex, i) => linhaDeExercicio(ex, i + 1)));
   indiceAtual = Math.max(0, exercicios.findIndex(ex => ex.id === estado.atual));
@@ -579,6 +594,7 @@ function abrirEditor(treino = null, origem = document.activeElement) {
   editor.showModal();
   editarNome.focus();
 }
+document.querySelector("#criar-primeira").onclick = evento => abrirEditor(null, evento.currentTarget);
 document.querySelector("#nova-ficha").addEventListener("click", evento => abrirEditor(null, evento.currentTarget));
 document.querySelector("#editar-do-dia").addEventListener("click", evento => abrirEditor(estado, evento.currentTarget));
 document.querySelector("#cancelar-edicao").addEventListener("click", () => editor.close());
@@ -660,12 +676,13 @@ formFicha.addEventListener("submit", evento => {
   }
   const novaFicha = !fichaEditada;
   fichaEditada = editada;
-  if (editada.id === estado.id) {
+  if (!estado || editada.id === estado.id) {
     estado = editada;
     exercicios = estado.exercicios;
     atualizarFicha();
   } else atualizarCatalogo();
-  if (novaFicha) {
+  if (novaFicha && catalogo.treinos.length === 1) selecionarAba(abas[0]);
+  if (novaFicha && catalogo.treinos.length > 1) {
     selecionarAba(abas[1]);
     origemEditor = null;
   }
@@ -675,11 +692,16 @@ formFicha.addEventListener("submit", evento => {
 atualizarFicha();
 if (leituraBloqueada) document.querySelector("#aviso-series").textContent = avisoSave.textContent;
 function abrirPeloAtalho() {
+  if (location.hash === "#criar" && !estado && !leituraBloqueada) {
+    history.replaceState(history.state, "", location.pathname + location.search);
+    abrirEditor(null, document.querySelector("#criar-primeira"));
+    return;
+  }
   if (location.hash !== "#iniciar") return;
   history.replaceState(history.state, "", location.pathname + location.search);
   selecionarAba(abas[0]);
   if (leituraBloqueada) irAte(avisoSave);
-  else if (!diaDoCiclo(catalogo).descanso) botaoIniciar.click();
+  else if (estado && !diaDoCiclo(catalogo).descanso) botaoIniciar.click();
 }
 window.addEventListener("hashchange", abrirPeloAtalho);
 abrirPeloAtalho();
@@ -704,10 +726,8 @@ window.addEventListener("storage", evento => {
     const bruto = localStorage.getItem(chaveFicha);
     if (bruto === ultimoSalvo) return;
     const recebido = lerCatalogo(bruto);
-    catalogo = recebido ?? { treinoDiaId: modeloFichaInicial.id, treinos: modelosDeTreino.map(fichaDoModelo) };
+    catalogo = recebido ?? catalogoVazio();
     ultimoSalvo = bruto;
-    estado = catalogo.treinos.find(t => t.id === catalogo.treinoDiaId);
-    exercicios = estado.exercicios;
     atualizarFicha();
   } catch {
     leituraBloqueada = true;

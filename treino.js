@@ -11,7 +11,7 @@ function criarExercicio(nome) {
 
 
 const avisoSave = document.querySelector("#aviso-save");
-let catalogo = { treinoDiaId: modeloFichaInicial.id, treinos: modelosDeTreino.map(fichaDoModelo) };
+let catalogo = catalogoVazio();
 let ultimoSalvo;
 let leituraBloqueada = false;
 try {
@@ -19,10 +19,10 @@ try {
   catalogo = lerCatalogo(ultimoSalvo) || catalogo;
 } catch {
   leituraBloqueada = true;
-  mostrarFalha("Não foi possível abrir os dados salvos. A ficha padrão é temporária e o salvamento está bloqueado para preservar seus registros. Recarregue após corrigir o armazenamento.");
+  mostrarFalha("Não foi possível abrir os dados salvos. O salvamento está bloqueado para preservar seus registros. Recarregue após corrigir o armazenamento.");
 }
 let estado = catalogo.treinos.find(t => t.id === catalogo.treinoDiaId);
-let exercicios = estado.exercicios;
+let exercicios = estado?.exercicios ?? [];
 
 function mostrarFalha(texto) {
   avisoSave.hidden = false;
@@ -31,6 +31,7 @@ function mostrarFalha(texto) {
 
 function salvar(dados = estado, preferencias = catalogo.preferencias, treinoDiaId = catalogo.treinoDiaId,
     personalizados = catalogo.personalizados) {
+  if (!dados && !leituraBloqueada) return false;
   if (leituraBloqueada) {
     document.querySelector("#aviso-series").textContent = avisoSave.textContent;
     return false;
@@ -45,7 +46,7 @@ function salvar(dados = estado, preferencias = catalogo.preferencias, treinoDiaI
     const indice = treinos.findIndex(t => t.id === dados.id);
     if (indice < 0) treinos.push(dados);
     else treinos[indice] = dados;
-    return persistirCatalogo({ ...catalogo, preferencias, treinoDiaId, treinos, personalizados });
+    return persistirCatalogo({ ...catalogo, preferencias, treinoDiaId: treinoDiaId ?? dados.id, treinos, personalizados });
   } catch {
     const erro = "Falha ao salvar. Mantenha esta página aberta para preservar suas alterações.";
     mostrarFalha(erro);
@@ -93,7 +94,9 @@ const volumeTotal = document.querySelector("#volume-total");
 const botaoFinalizar = document.querySelector("#finalizar-treino");
 const formatoKg = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 });
 const preparacao = document.querySelector("#preparacao");
-const tempoAtivo = document.querySelector("#tempo-ativo");
+const ritmo = criarCardTempo(document.querySelector("#ritmo"));
+const ritmoResumo = criarCardTempo(document.querySelector("#ritmo-resumo"));
+const ritmoInicial = criarCardTempo(document.querySelector("#ritmo-inicial"));
 const valorDescanso = document.querySelector("#valor-descanso");
 const estadoSerie = document.querySelector("#estado-serie");
 const botaoIniciarSerie = document.querySelector("#iniciar-serie");
@@ -130,7 +133,7 @@ function preferenciasAtuais() {
 }
 
 function seriesDoTreino() {
-  return estado.cronometros?.seriesPrevistas ?? exercicios.reduce((soma, ex) => soma + ex.series.length, 0);
+  return estado?.cronometros?.seriesPrevistas ?? exercicios.reduce((soma, ex) => soma + ex.series.length, 0);
 }
 
 function lerTolerancia() {
@@ -158,7 +161,7 @@ function visualizarReserva() {
 
 modoTolerancia.addEventListener("change", () => {
   const salva = preferenciasAtuais().tolerancia;
-  valorTolerancia.value = salva?.tipo === modoTolerancia.value ? salva.valor : modoTolerancia.value === "serie" ? 30 : 15;
+  valorTolerancia.value = salva?.tipo === modoTolerancia.value ? salva.valor : modoTolerancia.value === "serie" ? toleranciaPadrao.valor : 0;
   visualizarReserva();
 });
 valorTolerancia.addEventListener("input", visualizarReserva);
@@ -247,22 +250,11 @@ function atualizarCronometros() {
     salvar();
     atualizarControlesSerie();
   }
-  const { ativoMs, descansoMs, restanteMs } = medirTempos(estado.cronometros, agora);
-  const { pausasMs, limiteMs, ociosoMs } = distribuirPausas(
-    medirOciosidade(estado.cronometros, agora), seriesDoTreino(), preferenciasAtuais().tolerancia);
-  exibirTempo(document.querySelector("#tempo-pausas"), Math.floor(pausasMs / 1000));
-  const saldo = document.querySelector("#saldo-tolerancia");
-  const texto = "Tolerância restante · " + formatarTempo(Math.ceil((limiteMs - pausasMs) / 1000)) +
-    " de " + formatarTempo(limiteMs / 1000);
-  if (saldo.textContent !== texto) saldo.textContent = texto;
-  exibirTempo(document.querySelector("#tempo-ocioso"), Math.floor(ociosoMs / 1000));
-  exibirTempo(document.querySelector("#descanso-total"), Math.floor(descansoMs / 1000));
-  const total = Math.max(1, tempoDecorridoMs(estado.cronometros.inicioMs, agora));
-  document.querySelectorAll(".ritmo i").forEach((barra, i) => {
-    barra.style.width = 100 * [ativoMs, descansoMs, pausasMs, ociosoMs][i] / total + "%";
-  });
-  exibirTempo(tempoTotal, Math.floor(tempoDecorridoMs(estado.cronometros.inicioMs, agora) / 1000), true);
-  exibirTempo(tempoAtivo, Math.floor(ativoMs / 1000));
+  const c = estado.cronometros;
+  const dados = resumoTempo(c, agora, preferenciasAtuais().tolerancia);
+  ritmo.mostrar(dados, c);
+  const { restanteMs } = medirTempos(c, agora);
+  exibirTempo(tempoTotal, Math.floor(dados.duracaoMs / 1000));
   exibirTempo(valorDescanso, Math.ceil(restanteMs / 1000));
   imersao.mostrarTempo(Math.ceil(restanteMs / 1000), agora);
 }
@@ -730,6 +722,7 @@ botaoIniciar.addEventListener("click", () => {
   sincronizarFase(agora);
   salvar(estado, undefined, estado.id);
   mostrarPreferencias();
+  ritmo.expandir(false);
   preparacao.hidden = true;
   areaSessao.hidden = false;
   document.body.classList.add("sessao-aberta");
@@ -812,14 +805,10 @@ function finalizarTreino() {
       registros.push(registro);
     }
   }
-  const { pausasMs, ociosoMs } = distribuirPausas(encerrados.ociosoMs, seriesDoTreino(), preferenciasAtuais().tolerancia);
   const sessao = {
     nome: estado.nome,
     fim: new Date(fim).toISOString(),
-    duracaoMs: tempoDecorridoMs(cronometros.inicioMs, fim),
-    ativoMs: encerrados.ativoMs,
-    descansoMs: encerrados.descansoMs,
-    pausasMs, ociosoMs,
+    ...resumoTempo(encerrados, fim, preferenciasAtuais().tolerancia),
     volume,
     exercicios: registros
   };
@@ -840,7 +829,9 @@ function finalizarTreino() {
   ocultarSessao();
   atualizarFicha();
   document.querySelector("#detalhes-historico").open = true;
-  irAte(ficha.querySelector(".link-historico"));
+  ritmoResumo.expandir(true);
+  ritmoResumo.botao.focus({ preventScroll: true });
+  ritmoResumo.botao.scrollIntoView({ block: "start" });
 }
 botaoFinalizar.addEventListener("click", finalizarTreino);
 finalizarUltimo.addEventListener("click", finalizarTreino);

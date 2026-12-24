@@ -48,6 +48,8 @@ function cronometrosValidos(c) {
   if (!c || !milissegundosValidos(c.inicioMs)) return false;
   if (!Object.hasOwn(c, "fase")) return descansoLegadoValido(c.descanso);
   if (!milissegundosValidos(c.ativoMs) || !milissegundosValidos(c.descansoMs)) return false;
+  if ([c.preparacaoMs, c.pausaManualMs, c.pausaDesdeMs].some(v => v != null && !milissegundosValidos(v))) return false;
+  if (c.pausaDesdeMs != null && c.fase !== "descanso-pausado") return false;
   if (c.seriesPrevistas !== undefined && (!Number.isSafeInteger(c.seriesPrevistas) || c.seriesPrevistas < 0 || c.seriesPrevistas > 1000000)) return false;
   if (c.ociosoMs !== undefined && !milissegundosValidos(c.ociosoMs)) return false;
   if (c.ociosoDesdeMs != null && (c.fase !== "pronta" || !milissegundosValidos(c.ociosoDesdeMs))) return false;
@@ -68,7 +70,7 @@ function tempoDecorridoMs(inicioMs, agora) {
 }
 
 function criarCronometros(agora) {
-  return { inicioMs: agora, fase: "aguardando", ociosoMs: 0, ativoMs: 0, descansoMs: 0,
+  return { inicioMs: agora, preparacaoMs: 0, pausaManualMs: 0, fase: "aguardando", ociosoMs: 0, ativoMs: 0, descansoMs: 0,
     trechoInicioMs: null, duracaoDescansoMs: null };
 }
 
@@ -80,7 +82,8 @@ function migrarCronometros(antigos, agora, temConcluidas = false) {
 
   // Cada descanso legado começava em 90 s. A pausa guardava só o saldo.
   const saldoDescansoMs = descanso.fase === "pausado" ? descanso.restanteMs : descanso.duracaoMs;
-  return { ...c, fase: "descanso", trechoInicioMs: descanso.fase === "pausado" ? agora : descanso.inicioMs,
+  const pausado = descanso.fase === "pausado";
+  return { ...c, fase: pausado ? "descanso-pausado" : "descanso", trechoInicioMs: pausado ? null : descanso.inicioMs,
     duracaoDescansoMs: descansoPadraoMs, saldoDescansoMs, descansoMs: descansoPadraoMs - saldoDescansoMs };
 }
 
@@ -114,9 +117,42 @@ function atualizarFase(c, agora) {
     descansoMs: c.descansoMs + saldoInicial, duracaoDescansoMs: null, saldoDescansoMs: null };
 }
 
+// Preparação e pausa manual não consomem a reserva nem geram segmentos.
+function temposNeutros(c, agora) {
+  return {
+    preparacaoMs: c.fase === "aguardando" ? tempoDecorridoMs(c.inicioMs, agora) : c.preparacaoMs,
+    pausaManualMs: c.pausaManualMs === undefined ? undefined : c.pausaManualMs +
+      (c.pausaDesdeMs == null ? 0 : tempoDecorridoMs(c.pausaDesdeMs, agora)),
+    pausaDesdeMs: null
+  };
+}
+
+// A tela e o histórico usam a mesma leitura do relógio para todas as parcelas.
+function resumoTempo(c, agora, tolerancia = toleranciaPadrao) {
+  const { ativoMs, descansoMs } = medirTempos(c, agora);
+  const seriesPrevistas = c.seriesPrevistas ?? 0;
+  const { pausasMs, limiteMs, ociosoMs } = distribuirPausas(medirOciosidade(c, agora), seriesPrevistas, tolerancia);
+  const { preparacaoMs, pausaManualMs } = temposNeutros(c, agora);
+  return {
+    duracaoMs: tempoDecorridoMs(c.inicioMs, agora), ativoMs, descansoMs, pausasMs, ociosoMs,
+    preparacaoMs, pausaManualMs, seriesPrevistas, tolerancia: { ...tolerancia }, toleranciaTotalMs: limiteMs
+  };
+}
+
+function distribuicaoTempo(resumo) {
+  const { duracaoMs } = resumo;
+  let fim = 0;
+  return ["ativoMs", "descansoMs", "pausasMs", "ociosoMs"].map(chave => {
+    const tempo = resumo[chave];
+    const percentual = tempo == null || duracaoMs == null ? null : duracaoMs > 0 ? tempo / duracaoMs * 100 : 0;
+    fim = Math.min(100, fim + (percentual ?? 0));
+    return { chave, tempo, percentual, fim };
+  });
+}
+
 function iniciarSerie(c, agora) {
   if (!["aguardando", "pronta", "descanso", "descanso-pausado"].includes(c.fase)) return c;
-  return { ...c, ociosoMs: medirOciosidade(c, agora), ociosoDesdeMs: null, fase: "atividade", trechoInicioMs: agora, duracaoDescansoMs: null, saldoDescansoMs: null,
+  return { ...c, ...temposNeutros(c, agora), ociosoMs: medirOciosidade(c, agora), ociosoDesdeMs: null, fase: "atividade", trechoInicioMs: agora, duracaoDescansoMs: null, saldoDescansoMs: null,
     descansoMs: medirTempos(c, agora).descansoMs };
 }
 
@@ -126,7 +162,7 @@ function concluirSerie(c, agora, duracaoMs) {
 }
 
 function comecarDescanso(c, agora, duracaoMs) {
-  return { ...c, ociosoMs: medirOciosidade(c, agora), ociosoDesdeMs: null, fase: "descanso", trechoInicioMs: agora, duracaoDescansoMs: duracaoMs,
+  return { ...c, ...temposNeutros(c, agora), ociosoMs: medirOciosidade(c, agora), ociosoDesdeMs: null, fase: "descanso", trechoInicioMs: agora, duracaoDescansoMs: duracaoMs,
     saldoDescansoMs: null, ativoMs: medirTempos(c, agora).ativoMs };
 }
 
@@ -140,11 +176,11 @@ function ajustarDescanso(c, acao, agora, preferencias) {
     return comecarDescanso(c, agora, preferencias.duracaoMs);
   }
   if (acao === "retomar" && pausado) {
-    return { ...c, fase: "descanso", trechoInicioMs: agora };
+    return { ...c, ...temposNeutros(c, agora), fase: "descanso", trechoInicioMs: agora };
   }
   const { descansoMs, restanteMs } = medirTempos(c, agora);
   if (acao === "pausar" && correndo) {
-    return { ...c, fase: "descanso-pausado", trechoInicioMs: null, saldoDescansoMs: restanteMs, descansoMs };
+    return { ...c, fase: "descanso-pausado", pausaDesdeMs: agora, trechoInicioMs: null, saldoDescansoMs: restanteMs, descansoMs };
   }
   if (acao === "reiniciar" && (pausado || correndo)) {
     return { ...c, trechoInicioMs: pausado ? null : agora, saldoDescansoMs: c.duracaoDescansoMs, descansoMs };
@@ -156,7 +192,7 @@ function finalizarCronometros(c, agora, modo) {
   if (c.fase === "finalizada") return c;
   const faseAtual = atualizarFase(c, agora, modo);
   const { ativoMs, descansoMs } = medirTempos(faseAtual, agora);
-  return { ...faseAtual, fase: "finalizada", ociosoMs: medirOciosidade(faseAtual, agora), ociosoDesdeMs: null, ativoMs, descansoMs,
+  return { ...faseAtual, ...temposNeutros(faseAtual, agora), fase: "finalizada", ociosoMs: medirOciosidade(faseAtual, agora), ociosoDesdeMs: null, ativoMs, descansoMs,
     trechoInicioMs: null, duracaoDescansoMs: null, saldoDescansoMs: null };
 }
 

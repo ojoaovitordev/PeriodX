@@ -169,8 +169,8 @@ async (principal) => {
   conferir(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Histórico estreito");
   await gravar("{");
   await page.goto(origem + "/treino.html");
-  await id("iniciar-treino").click();
-  conferir(await texto() === "Histórico indisponível." && await ler() === "{", "Leitura inválida preservada");
+  await id("aviso-save").waitFor();
+  conferir(await id("iniciar-treino").isDisabled() && await ler() === "{", "Leitura inválida preservada");
   conferir(!erros.length, erros.join(", "));
   casos.push("Home por sessão, identificação, falha de leitura e apenas GET locais sem parâmetros");
   return casos;

@@ -1,27 +1,6 @@
 // A Home e a tela de treino consultam a mesma ficha neste navegador.
 const chaveFicha = "periodx.ficha.v1";
 
-// Os modelos só preenchem um catálogo novo. A leitura de registros usa os IDs salvos.
-const modelosDeTreino = [
-  { id: "costas", nome: "Costas e Bíceps", movimentos: [
-    ["puxada-alta", "Puxada alta"],
-    ["remada-cavalinho", "Remada cavalinho máquina"],
-    ["remada-unilateral", "Remada máquina unilateral"],
-    ["puxada-triangulo", "Puxada frente triângulo"],
-    ["crucifixo-invertido", "Crucifixo invertido máquina"],
-    ["rosca-direta", "Rosca direta com halter"],
-    ["rosca-martelo", "Rosca martelo na polia"]
-  ] },
-  { id: "peito", nome: "Peito e Tríceps", movimentos: [
-    ["flexao", "Flexão de braços"],
-    ["triceps-polia", "Tríceps na polia com barra"]
-  ] },
-  { id: "pernas", nome: "Pernas", movimentos: [
-    ["agachamento", "Agachamento com halter"],
-    ["extensora", "Cadeira extensora"]
-  ] }
-];
-
 function criarSerie() {
   return { carga: "", reps: "", concluida: false };
 }
@@ -35,11 +14,14 @@ function fichaDoModelo({ id, nome, movimentos, etapa, descansoApos }) {
   };
 }
 
-const modeloFichaInicial = fichaDoModelo(modelosDeTreino[0]);
+function catalogoVazio() {
+  return { treinoDiaId: null, treinos: [] };
+}
 
 // A sequência depende da última conclusão, sem pular treinos pelos dias de ausência.
 function diaDoCiclo(catalogo, agora = new Date()) {
   const atual = catalogo.treinos.find(t => t.id === catalogo.treinoDiaId);
+  if (!atual) return { dias: [], indice: -1, descanso: false, treino: null };
   const dias = catalogo.treinos.filter(t => t.etapa).flatMap(t => t.descansoApos ? [t, null] : [t]);
   let indice = dias.indexOf(atual);
   const fim = atual.historico?.at(-1)?.fim;
@@ -107,7 +89,9 @@ function validarHistorico(historico) {
     if (!sessao || !textoValido(sessao.nome) ||
         typeof sessao.fim !== "string" || !Number.isFinite(Date.parse(sessao.fim)) ||
         !Number.isFinite(sessao.volume) || sessao.volume < 0 ||
-        [sessao.duracaoMs, sessao.ativoMs, sessao.descansoMs, sessao.pausasMs, sessao.ociosoMs].some(
+        (sessao.tolerancia !== undefined && !toleranciaValida(sessao.tolerancia)) ||
+        [sessao.duracaoMs, sessao.ativoMs, sessao.descansoMs, sessao.pausasMs, sessao.ociosoMs,
+          sessao.preparacaoMs, sessao.pausaManualMs, sessao.seriesPrevistas, sessao.toleranciaTotalMs].some(
           tempo => tempo !== undefined && !milissegundosValidos(tempo)) ||
         !Array.isArray(sessao.exercicios) || !sessao.exercicios.length) {
       throw new Error("Sessão inválida");
@@ -241,10 +225,8 @@ function mostrarSessaoHistorica(sessao, ficha) {
   for (const [rotulo, tempo] of [["Duração", sessao.duracaoMs], ["Em atividade", sessao.ativoMs], ["Descanso", sessao.descansoMs], ["Pausas cobertas", sessao.pausasMs], ["Tempo ocioso", sessao.ociosoMs]]) {
     if (tempo !== undefined) partes.push(`${rotulo} ${formatarTempo(Math.floor(tempo / 1000))}`);
   }
-  if (sessao.ociosoMs !== undefined) {
-    const outros = sessao.duracaoMs - sessao.ativoMs - sessao.descansoMs - (sessao.pausasMs ?? 0) - sessao.ociosoMs;
-    if (outros >= 1000) partes.push("Preparação e pausas " + formatarTempo(Math.floor(outros / 1000)));
-  }
+  if (sessao.preparacaoMs != null) partes.push("Preparação " + formatarTempo(Math.floor(sessao.preparacaoMs / 1000)));
+  if (sessao.pausaManualMs != null) partes.push("Pausa manual " + formatarTempo(Math.floor(sessao.pausaManualMs / 1000)));
   resumo.textContent = partes.join(" · ");
   preencherComparacoes(lista, ficha, sessao);
 }

@@ -27,7 +27,7 @@ async (principal) => {
 
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto(origem + "/treino.html");
-  exigir(await ler() === null, "A origem deve começar vazia.");
+  const original = JSON.stringify(await ler());
   await botao("Adicionar ficha").click();
   await el("editar-nome").fill("Circuito de teste");
   await botao("Salvar ficha").click();
@@ -68,7 +68,7 @@ async (principal) => {
   await botao("Adicionar exercício").click();
   await criarPersonalizado("Movimento temporário");
   await botao("Cancelar").click();
-  exigir(await ler() === null, "Cancelar deve descartar ficha e personalizado provisórios.");
+  exigir(JSON.stringify(await ler()) === original, "Cancelar deve descartar ficha e personalizado provisórios.");
   casos.push("Biblioteca contextual, guias, nomes alternativos, busca por equipamento, filtros combinados e cancelamento");
 
   await botao("Adicionar ficha").click();

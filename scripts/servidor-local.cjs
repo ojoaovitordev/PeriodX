@@ -13,6 +13,8 @@ const arquivosPublicos = new Set([
   "/biblioteca.css",
   "/preparacao.js",
   "/sessao.css",
+  "/tempo.css",
+  "/tempo.js",
   "/imersao.css",
   "/imersao.js",
   "/interface.js",
@@ -74,4 +76,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { criarServidor };
+module.exports = { criarServidor, arquivosPublicos };

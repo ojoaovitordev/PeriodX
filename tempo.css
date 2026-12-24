@@ -1,0 +1,86 @@
+/* Mesmas dimensões, hierarquia e cores da seção de benefícios da lista de espera. */
+@property --fim-0 { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@property --fim-1 { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@property --fim-2 { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@property --fim-3 { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+
+.ritmo {
+  --pad: 1.18rem;
+  container-type: inline-size;
+  font-family: Inter, Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1rem; line-height: 1.5;
+  color: #f7f8fa; background: #101214; min-width: 0;
+  border: 1px solid #2b3035; border-radius: 1.1rem;
+}
+.ritmo:has([aria-expanded=true]) { border-color: var(--lima); }
+.ritmo-abrir {
+  display: block; width: 100%; text-align: left; border-radius: inherit;
+  font: inherit; color: inherit; background: none; border: none; padding: var(--pad);
+}
+.ritmo-abrir strong {
+  display: flex; gap: .68rem; align-items: center;
+  letter-spacing: -.028em; font-size: 1.04rem; line-height: 1.2;
+}
+.ritmo-abrir svg {
+  display: block; fill: none; stroke: currentColor; stroke-width: 1.75;
+  stroke-linecap: round; stroke-linejoin: round; color: var(--lima); width: 1.4rem; flex-shrink: 0;
+}
+.ritmo-abrir strong::after {
+  content: '+' / ''; margin-left: auto; color: var(--secundario);
+  font-size: 1.45rem; font-weight: 400; line-height: 1;
+}
+.ritmo-abrir[aria-expanded=true] strong::after { content: '−' / ''; color: var(--lima); }
+.ritmo-abrir > span {
+  display: block; margin-top: .62rem; text-wrap: pretty; font-size: 1.65rem;
+  font-weight: 760; letter-spacing: -.04em; font-variant-numeric: tabular-nums;
+}
+.ritmo-abrir small { display: block; font-size: .82rem; color: var(--secundario); margin-top: .2rem; }
+.ritmo-abrir small b { color: #ffb776; font-variant-numeric: tabular-nums; }
+.ritmo-abrir[aria-expanded=true] :is(span, small) { display: none; }
+.ritmo-painel { overflow: clip; font-size: .875rem; margin-inline: var(--pad); }
+.ritmo-painel > p { font-size: inherit; color: inherit; line-height: inherit; margin: 0; }
+.ritmo-painel > p:first-child { border-top: 1px solid #353b44; padding-top: .85rem; }
+.ritmo-anel {
+  display: grid; place-items: center; width: min(10.5rem,100%); aspect-ratio: 1; margin: 1rem auto;
+  border-radius: 50%;
+  background: conic-gradient(#caff00 0 var(--fim-0), #75c9ff 0 var(--fim-1),
+    #cfb0ff 0 var(--fim-2), #ffab65 0 var(--fim-3), #353b44 0);
+}
+.ritmo-anel div {
+  width: 84%; aspect-ratio: 1; border-radius: 50%; background: #101214;
+  display: grid; align-content: center; text-align: center; color: var(--secundario);
+}
+.ritmo-anel b { color: var(--texto); font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+.ritmo-anel .longo { font-size: 1.1rem; overflow-wrap: anywhere; }
+.ritmo-tempos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; margin: 1rem 0; }
+.ritmo-tempos span {
+  text-align: center; border-radius: .55rem; padding: .55rem 0; font-size: clamp(.72rem,3cqw,.86rem);
+  font-variant-numeric: tabular-nums; color: #caff00; border-top: 3px solid;
+  background: #1d2510; overflow-wrap: anywhere;
+}
+.ritmo-tempos span:nth-child(2) { background: #102436; color: #75c9ff; }
+.ritmo-tempos span:nth-child(3) { background: #291e3c; color: #cfb0ff; }
+.ritmo-tempos span:last-child { background: #322013; color: #ffab65; }
+.ritmo-tempos b { display: block; color: var(--texto); margin-top: .25rem; font-size: clamp(.86rem,3cqw,1rem); }
+.ritmo-tempos small { font-size: .78rem; }
+.ritmo-tempos .em-curso { box-shadow: inset 0 0 0 1px currentColor; }
+.ritmo-painel .ritmo-reserva { color: var(--secundario); font-variant-numeric: tabular-nums; }
+.ritmo-reserva strong { display: block; margin-bottom: .25rem; color: #cfb0ff; }
+.ritmo-saldo span { display: block; }
+.ritmo-painel .ritmo-saldo {
+  margin: .7rem 0 var(--pad); border-top: 1px solid #353b44; padding-top: .7rem;
+  font-variant-numeric: tabular-nums;
+}
+@container (min-width: 32rem) { .ritmo-abrir[aria-expanded=false] { min-height: 8rem; } }
+@media (hover: hover) { .ritmo-abrir:hover { background: #191d21; } }
+@media (prefers-reduced-motion: no-preference) {
+  .ritmo, .ritmo-abrir, .ritmo-tempos span {
+    transition: background-color 220ms, border-color 220ms, box-shadow 220ms;
+  }
+  .ritmo-anel { transition: --fim-0 220ms, --fim-1 220ms, --fim-2 220ms, --fim-3 220ms; }
+}
+#sem-ficha { display: grid; gap: 1rem; }
+.primeira-ficha { display: grid; gap: .75rem; }
+.primeira-ficha p { font-size: .9375rem; color: var(--secundario); }
+.primeira-ficha a { padding: .625rem; text-align: center; font-weight: 600; }
+#ritmo-resumo, #ritmo-historico { margin-block: 1rem; }

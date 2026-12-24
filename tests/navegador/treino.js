@@ -42,7 +42,7 @@ async (principal) => {
 
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto(urlTreino);
-  conferir(await ler(page) === null, "A origem de teste precisa começar vazia.");
+  conferir(JSON.parse(await ler(page)).treinos.length === 3, "Fichas isoladas não carregadas.");
   await botao("Iniciar treino do dia").press("Enter");
   conferir(await foco("#titulo-sessao"), "Iniciar com Enter precisa focar o título da sessão.");
   conferir(await elemento("preparacao").isHidden() && await status(1).isDisabled(),
@@ -173,7 +173,7 @@ async (principal) => {
     responderConfirmacao(page, true, "Finalizar o treino?"),
     botao("Finalizar treino").click()
   ]);
-  conferir(await elemento("area-sessao").isHidden() && await foco("#detalhes-historico summary"), "Finalizar deve recolher a sessão e focar o histórico.");
+  conferir(await elemento("area-sessao").isHidden() && await foco("#ritmo-resumo button"), "Finalizar deve recolher a sessão e focar o resumo.");
   conferir((await elemento("resumo-historico").textContent()).includes("2 séries · 445 kg"), "O histórico deve preservar as duas séries concluídas no plano original.");
   await home.locator("#detalhes-historico summary").click();
   await home.locator("#resumo-historico").filter({ hasText: /2 séries · 445 kg/ }).waitFor();
@@ -235,9 +235,8 @@ async (principal) => {
   }
   await page.reload();
   await elemento("aviso-save").waitFor();
-  await botao("Iniciar treino do dia").click();
-  await preencher(1, "99", "9");
-  conferir(await ler(page) === "{", "A ficha padrão temporária não pode sobrescrever o original inválido.");
+  conferir(await elemento("iniciar-treino").isHidden(), "Sem catálogo válido não se oferece ficha fictícia.");
+  conferir(await ler(page) === "{", "A tela de erro não pode sobrescrever o original inválido.");
   await page.evaluate(({ chave, valido }) => localStorage.setItem(chave, valido), { chave, valido });
   await page.reload();
   await botao("Continuar treino do dia").click();

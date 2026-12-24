@@ -12,6 +12,7 @@
   const indicador = porId("indicador-evolucao");
   const seletorExercicio = porId("exercicio-evolucao");
   const detalhesSemana = porId("detalhes-semana");
+  const ritmoHistorico = criarCardTempo(porId("ritmo-historico"));
   let dias;
   let cargas;
   let sessoesSemana = [];
@@ -56,6 +57,14 @@
     escrever("exercicios-do-dia", plano ? quantidade(plano.exercicios.length, "exercício", "exercícios") : "");
     porId("plano-agendado").hidden = !ficha?.proximoPlano;
     const iniciar = porId("iniciar-treino-home");
+    if (!ficha && !falhaLeitura) {
+      escrever("nome-treino-home", "Nenhuma ficha cadastrada");
+      escrever("exercicios-do-dia", "0 exercícios");
+      iniciar.querySelector("span").textContent = "Criar minha ficha";
+      iniciar.href = "treino.html#criar";
+      iniciar.removeAttribute("aria-disabled");
+      return;
+    }
     if (descanso) {
       escrever("nome-treino-home", "Descanso");
       escrever("exercicios-do-dia", "Amanhã · " + plano.nome);
@@ -216,6 +225,8 @@
       const data = new Date(sessao.fim).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
       escrever("identificacao-sessao", [data, quantidade(contarSeriesRegistradas(sessao), "série", "séries"),
         quilogramas(sessao.volume)].join(" · "));
+      ritmoHistorico.mostrar(sessao);
+      ritmoHistorico.expandir(true);
       preencherComparacoes(lista, ficha, sessao);
     }
     seletor.onchange = exibir;
@@ -237,7 +248,7 @@
     clearTimeout(viradaDoDia);
     viradaDoDia = setTimeout(atualizarHome, amanha - agora);
     const dia = catalogo && diaDoCiclo(catalogo, agora);
-    const ficha = falhaLeitura ? null : dia?.treino ?? modeloFichaInicial;
+    const ficha = falhaLeitura ? null : dia?.treino;
     const historico = consultarHistorico(catalogo, agora);
     mostrarFicha(ficha, dia?.descanso);
     mostrarSemana(historico.semana, agora);

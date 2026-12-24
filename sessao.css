@@ -208,16 +208,3 @@
   #guia-atual .guia-movimento img { height: auto; min-height: 9rem; max-height: 17rem; }
   .indicadores-sessao, .descanso-sessao { padding-inline: 1rem; }
 }
-
-.ritmo { padding: .9rem 1rem; }
-.ritmo h2 { font-size: 1rem; margin: 0; }
-.ritmo dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; margin:0; text-align:center; }
-.ritmo dt,.ritmo p { font-size:.75rem; color:var(--secundario); }
-.ritmo p { margin:.65rem 0 0; }
-.ritmo dd { margin:0; font-weight:700; font-variant-numeric:tabular-nums; font-size:clamp(.85rem,3.8vw,1.1rem); }
-.ritmo .trilha { display:flex; height:7px; border-radius:7px; overflow:hidden; background:#34383e; margin:.8rem 0; }
-.ritmo :is(i,dl div):first-child {color:var(--lima)}
-.ritmo :is(i,dl div):nth-child(2) {color:#79caff}
-.ritmo :is(i,dl div):nth-child(3), .ritmo #saldo-tolerancia {color:#cfb0ff}
-.ritmo :is(i,dl div):last-child {color:#ffad61}
-.ritmo i {background:currentColor}

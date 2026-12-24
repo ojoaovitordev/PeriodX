@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#090a0b">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" type="image/png" sizes="96x96" href="assets/icone.png">
   <title>PeriodX | Treino</title>
   <link rel="stylesheet" href="style.css">
@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="biblioteca.css">
   <link rel="stylesheet" href="sessao.css">
   <link rel="stylesheet" href="imersao.css">
+  <link rel="stylesheet" href="tempo.css">
+  <script src="tempo.js" defer></script>
   <script src="interface.js" defer></script>
   <script src="cronometros.js" defer></script>
   <script src="ficha.js" defer></script>
@@ -46,6 +48,15 @@
         </div>
 
         <section id="treino-do-dia" role="tabpanel" aria-labelledby="aba-dia">
+          <div id="sem-ficha" hidden>
+            <section class="cartao primeira-ficha">
+              <h2>Seu primeiro treino</h2>
+              <p>Escolha os exercícios e defina as séries da sua ficha.</p>
+              <button class="botao botao-primario" type="button" id="criar-primeira">Criar minha ficha</button>
+              <a href="index.html#backup-local">Importar backup</a>
+            </section>
+            <section id="ritmo-inicial"></section>
+          </div>
           <div id="ciclo-treino" hidden>
             <p id="dia-ciclo"></p>
             <ol id="dias-ciclo" aria-label="Ordem do ciclo"></ol>
@@ -70,6 +81,7 @@
             <button class="botao" id="iniciar-treino" type="button" aria-controls="area-sessao" aria-expanded="false" disabled>Iniciar treino do dia</button>
           </div>
           <noscript>Ative o JavaScript para consultar sua ficha e registrar o treino.</noscript>
+          <section id="ritmo-resumo" hidden></section>
           <div class="historico-ficha">
             <p class="treino-aviso" id="resumo-historico" role="status"></p>
             <details id="detalhes-historico" hidden>
@@ -80,6 +92,7 @@
         </section>
 
         <section id="meus-treinos" role="tabpanel" aria-labelledby="aba-meus" hidden>
+          <p id="vazio-meus" hidden>Nenhuma ficha cadastrada. Use o botão + para criar a primeira.</p>
           <ul class="catalogo-fichas" id="fichas-disponiveis" aria-label="Fichas de treino"></ul>
         </section>
 
@@ -192,7 +205,7 @@
             <div>
               <dt>Tempo total</dt>
               <dd><svg class="icone" aria-hidden="true"><use href="assets/icones.svg#timer"/></svg>
-                <time id="tempo-total" datetime="PT0S">00:00:00</time></dd>
+                <time id="tempo-total" datetime="PT0S">00:00</time></dd>
             </div>
             <div>
               <dt>Volume</dt>
@@ -212,18 +225,7 @@
             </div>
           </dl>
 
-          <section class="cartao ritmo" aria-labelledby="ritmo-titulo">
-            <h2 id="ritmo-titulo">Otimize seu tempo</h2>
-            <div class="trilha" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-            <dl>
-              <div><dt>Atividade</dt><dd><time id="tempo-ativo">00:00</time></dd></div>
-              <div><dt>Descanso</dt><dd><time id="descanso-total">00:00</time></dd></div>
-              <div><dt>Pausas cobertas</dt><dd><time id="tempo-pausas">00:00</time></dd></div>
-              <div><dt>Ocioso</dt><dd><time id="tempo-ocioso">00:00</time></dd></div>
-            </dl>
-            <p id="saldo-tolerancia"></p>
-            <p>As pausas após o descanso usam a tolerância do treino. Só o excedente conta como ocioso.</p>
-          </section>
+          <section id="ritmo"></section>
           <section class="cartao cartao-exercicio" aria-labelledby="titulo-exercicio">
             <header class="cabecalho-exercicio">
               <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#dumbbell"/></svg>
@@ -336,7 +338,7 @@
               <label>Tolerância do treino
                 <select id="modo-tolerancia">
                   <option value="serie">Automática por série prevista</option>
-                  <option value="treino">Total fixo por treino</option>
+                  <option value="treino">Manual · minutos por treino</option>
                 </select>
               </label>
               <label><span id="unidade-tolerancia">Segundos por série</span>

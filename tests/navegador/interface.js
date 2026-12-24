@@ -31,7 +31,7 @@ async (principal) => {
   await principal.clock.install({ time: new Date("2026-11-25T15:00:00Z") });
   await principal.clock.pauseAt(new Date("2026-11-25T15:01:00Z"));
   await page.goto(origem);
-  exigir(await dados() === null, "O percurso deve começar em uma origem vazia.");
+  exigir((await dados()).treinos.length === 3, "Catálogo de teste indisponível.");
   await conferirLarguras("Home");
   await page.getByRole("link", {name:"Ver treino do dia"}).click();
   await conferirLarguras("Treino");

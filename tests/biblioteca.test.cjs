@@ -5,7 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const raiz = path.resolve(__dirname, "..");
-const contexto = vm.createContext({ catalogo: {} });
+const contexto = vm.createContext({ catalogo: {}, modelosDeTreino: require("./modelos.cjs") });
 for (const arquivo of ["ficha.js", "biblioteca.js", "guias.js"]) {
   vm.runInContext(fs.readFileSync(path.join(raiz, arquivo), "utf8"), contexto);
 }

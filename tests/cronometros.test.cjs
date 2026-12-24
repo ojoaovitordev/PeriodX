@@ -276,3 +276,64 @@ test("tolerância valida os ajustes e preserva preferências anteriores", () => 
   }
   assert.equal(cronometrosValidos({...criarCronometros(0),seriesPrevistas:-1}),false);
 });
+
+test("o início não atribui a reserva disponível ao tempo realizado", () => {
+  const c = criarCronometros(1234);
+  const vazio = contexto.resumoTempo(c, 1234);
+  assert.equal(vazio.toleranciaTotalMs, 0);
+  c.seriesPrevistas = 4;
+  const inicial = contexto.resumoTempo(c, 1234);
+  assert.equal(inicial.toleranciaTotalMs, 120000);
+  for (const parcela of contexto.distribuicaoTempo(inicial)) {
+    assert.equal(parcela.tempo, 0);
+    assert.equal(parcela.percentual, 0);
+    assert.equal(parcela.fim, 0);
+  }
+  assert.equal(contexto.resumoTempo(c, 9876).preparacaoMs, 8642);
+  assert.equal(contexto.distribuicaoTempo(contexto.resumoTempo(c, 9876)).at(-1).fim, 0);
+});
+
+test("a distribuição preserva frações de segundo e os trechos neutros até a finalização", () => {
+  const pref = { modo: "manual", duracaoMs: 1000 };
+  const tolerancia = { tipo: "serie", valor: 1 };
+  let c = { ...criarCronometros(0), seriesPrevistas: 1 };
+  c = iniciarSerie(c, 133);
+  c = concluirSerie(c, 999, 1000);
+  c = ajustarDescanso(c, "pausar", 1500, pref);
+  assert.equal(contexto.resumoTempo(c, 1600).pausaManualMs, 100);
+  c = ajustarDescanso(c, "retomar", 1867, pref);
+  const direto = contexto.resumoTempo(c, 4000, tolerancia);
+  c = atualizarFase(c, 3200);
+  c = atualizarFase(c, 3900);
+  const encerrado = contexto.resumoTempo(finalizarCronometros(c, 4000), 4000, tolerancia);
+  assert.deepEqual(encerrado, direto);
+  assert.equal(encerrado.preparacaoMs, 133);
+  assert.equal(encerrado.pausaManualMs, 367);
+  assert.equal(encerrado.ativoMs, 866);
+  assert.equal(encerrado.descansoMs, 1000);
+  assert.equal(encerrado.pausasMs, 1000);
+  assert.equal(encerrado.ociosoMs, 634);
+  const fatias = contexto.distribuicaoTempo(encerrado);
+  assert.equal(fatias[0].percentual, 866 / 4000 * 100);
+  assert.equal(fatias.at(-1).fim, 87.5);
+  tolerancia.valor = 0;
+  assert.equal(encerrado.tolerancia.valor, 1);
+});
+
+test("a pausa manual permanece neutra se o treino acabar sem retomada", () => {
+  const c = ajustarDescanso(primeiroDescanso(), "pausar", 15000, { modo: "manual" });
+  const final = contexto.resumoTempo(finalizarCronometros(c, 125000), 125000);
+  assert.equal(final.pausaManualMs, 110000);
+  assert.equal(final.descansoMs, 2500);
+  assert.equal(final.ociosoMs, 0);
+  assert.equal(final.pausasMs, 0);
+  assert.equal(final.duracaoMs, final.preparacaoMs + final.pausaManualMs + final.descansoMs + final.ativoMs);
+});
+
+test("métricas antigas ausentes deixam o restante do anel neutro", () => {
+  const parcial = contexto.distribuicaoTempo({ duracaoMs: 2000, descansoMs: 250 });
+  assert.equal(parcial[0].percentual, null);
+  assert.equal(parcial[1].percentual, 12.5);
+  assert.equal(parcial.at(-1).fim, 12.5);
+  assert.equal(contexto.distribuicaoTempo({ ativoMs: 1500 })[0].percentual, null);
+});

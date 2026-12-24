@@ -226,3 +226,7 @@ input:not([type="checkbox"]):not([type="file"]), select, textarea {
 }
 .menu-inferior > [aria-current="page"] { text-shadow: 0 0 1rem rgb(172 251 10 / 45%); }
 .menu-inferior > [aria-current="page"] .icone { filter: drop-shadow(0 0 .5rem rgb(172 251 10 / 55%)); }
+
+/* Marca oficial nas páginas internas: sempre o arquivo, nunca texto imitando logo. */
+.titulo-pagina { display: grid; gap: .35rem; }
+.marca-pagina { display: block; width: 7.5rem; height: auto; mix-blend-mode: lighten; }

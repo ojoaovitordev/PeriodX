@@ -244,7 +244,6 @@
   padding-top: .35rem; text-align: center; color: rgb(255 255 255 / 50%);
   font-size: .6875rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase;
 }
-.assinatura-sessao strong { color: var(--lima); }
 @media (min-width: 48rem) {
   .cartao-exercicio { grid-template-columns: minmax(0, 1fr); }
 }

@@ -8,8 +8,6 @@
     radial-gradient(120% 60% at 50% 0%, #1a1e22, #08090a 62%);
 }
 .conta-fechar { position: absolute; top: .6rem; right: .6rem; color: var(--secundario); }
-.conta-logo { font-size: 1.375rem; font-weight: 900; letter-spacing: .02em; }
-.conta-logo strong, .conta-assinatura strong { color: var(--lima); }
 .conta-dialogo h2 { margin-top: 1.1rem; font-size: 1.625rem; font-weight: 880; letter-spacing: -.02em; line-height: 1.15; }
 .conta-sub { margin-top: .4rem; color: var(--secundario); font-size: .875rem; }
 .conta-abas {
@@ -64,3 +62,13 @@
 .legal ul { padding-left: 1.2rem; }
 .legal a { color: var(--lima); }
 .legal-voltar { display: inline-block; margin-top: 2.25rem; font-weight: 700; }
+
+/* Logo oficial (X estilizado) e perfil na mesma estética da conta. */
+.conta-logo { display: block; width: 10.5rem; height: auto; mix-blend-mode: lighten; }
+.conta-form input[type="text"] { width: 100%; padding: .95rem; border-radius: .875rem; font-size: 1rem; }
+.conta-secundario { width: 100%; min-height: 3.2rem; border-radius: 1rem; font-size: .95rem; font-weight: 750; }
+.perfil-conta { display: grid; gap: .6rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid rgb(255 255 255 / 9%); }
+.perfil-conta h3 { font-size: 1rem; font-weight: 850; }
+.perfil-conta .conta-sub { margin-top: 0; }
+#conta-logada { display: grid; gap: .6rem; }
+#conta-logada[hidden] { display: none; }

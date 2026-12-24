@@ -291,10 +291,13 @@
     porId("nome-preferido").value = nome || localStorage.getItem("periodx.nomePreferido") || "";
     dialogoPerfil.showModal();
   });
-  porId("fechar-perfil").addEventListener("click", () => {
+  // Cancelar e o X fecham sem salvar o nome digitado.
+  const fecharPerfilSemSalvar = () => {
     sessionStorage.setItem("periodx.nomePreferidoAdiado", "1");
     dialogoPerfil.close();
-  });
+  };
+  porId("fechar-perfil").addEventListener("click", fecharPerfilSemSalvar);
+  porId("fechar-perfil-x").addEventListener("click", fecharPerfilSemSalvar);
   porId("form-perfil").addEventListener("submit", () => {
     const nome = porId("nome-preferido").value.trim().slice(0, 40);
     if (nome) localStorage.setItem("periodx.nomePreferido", nome);

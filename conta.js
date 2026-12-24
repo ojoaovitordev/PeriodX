@@ -229,7 +229,7 @@ let estadoSync = "local"; // local | sincronizado | aguardando | erro
 function mostrarEstadoSync() {
   const rotulos = {
     local: "Sem conta: seus dados estão só neste aparelho.",
-    sincronizado: "Sincronizado",
+    sincronizado: "Sincronização ativa — seu histórico fica salvo na conta.",
     aguardando: "Aguardando conexão — seus dados estão salvos neste aparelho.",
     erro: "Erro ao sincronizar — seus dados estão salvos neste aparelho."
   };
@@ -430,6 +430,10 @@ function montarTelaConta() {
     deslogada.hidden = !!sessao;
     logada.hidden = !sessao;
     if (sessao) emailLogado.textContent = sessao.user.email;
+    // Logado nunca mostra o texto de "sem conta": sem fila pendente conhecida,
+    // o estado inicial de quem tem sessão é sincronização ativa.
+    if (!sessao) estadoSync = "local";
+    else if (estadoSync === "local") estadoSync = "sincronizado";
     mostrarEstadoSync();
   }
 

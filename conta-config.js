@@ -8,5 +8,5 @@ const PERIODX_SUPABASE = {
   // Site Key pública do Cloudflare Turnstile (widget do domínio do app).
   // Vazia = sem widget, comportamento atual. A chave secreta fica só no
   // Supabase (Authentication → Bot and Abuse Protection), nunca aqui.
-  turnstileSiteKey: ""
+  turnstileSiteKey: "0x4AAAAAAHAJ3bOFzAhEM8KQ"
 };

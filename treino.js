@@ -808,6 +808,8 @@ function finalizarTreino() {
   }
   estado = proximaFicha;
   exercicios = estado.exercicios;
+  // Sessão finalizada entra na fila de envio; sem conta ou sem rede, fica local.
+  if (typeof sincronizarAgora === "function") sincronizarAgora().catch(() => {});
   ocultarSessao();
   atualizarFicha();
   document.querySelector("#detalhes-historico").open = true;

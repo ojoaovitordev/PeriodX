@@ -23,6 +23,8 @@ const arquivosPublicos = new Set([
   "/metricas.js",
   "/home.js",
   "/backup.js",
+  "/conta-config.js",
+  "/conta.js",
   "/guias.js",
   "/biblioteca.js",
   "/treino.js",

@@ -1,0 +1,413 @@
+// Conta opcional e sincronização (Supabase Auth + Postgres via REST).
+// Sem conta, o app funciona como sempre: tudo local em periodx.ficha.v1.
+// Com conta: grava local primeiro, fila de envio sobe quando houver rede,
+// sessão em andamento só sincroniza ao finalizar. Imagem própria fica local.
+
+const chaveSessaoConta = "periodx.conta.v1";
+const chaveFilaEnvio = "periodx.fila.v1";
+const chaveImportado = "periodx.contaImportado.v1";
+
+// ---------- lógica pura (testável sem navegador) ----------
+
+// UUID determinístico a partir de uma chave estável: importar o mesmo
+// aparelho duas vezes gera os mesmos IDs, então nada duplica no servidor.
+function uuidDeterministico(chave) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57, h3 = 0x9e3779b9, h4 = 0x85ebca6b;
+  for (let i = 0; i < chave.length; i++) {
+    const c = chave.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+    h3 = Math.imul(h3 ^ c, 3266489917);
+    h4 = Math.imul(h4 ^ c, 668265263);
+  }
+  const hex = [h1, h2, h3, h4].map(h => (h >>> 0).toString(16).padStart(8, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+function exerciciosSemImagem(exercicios) {
+  return (exercicios ?? []).map(({ imagem, ...resto }) => resto);
+}
+
+// Catálogo local -> linhas das tabelas, já com IDs estáveis por usuário.
+function linhasDoCatalogo(catalogo, userId, agoraIso = new Date().toISOString()) {
+  const fichas = [], sessoes = [], personalizados = [];
+  (catalogo?.treinos ?? []).forEach((ficha, ordem) => {
+    const plano = ficha.proximoPlano ?? ficha;
+    const fichaId = uuidDeterministico(`ficha:${userId}:${ficha.id}`);
+    fichas.push({
+      id: fichaId, user_id: userId, id_local: ficha.id, nome: plano.nome,
+      etapa: ficha.etapa ?? null, descanso_apos: !!ficha.descansoApos, ordem,
+      exercicios: exerciciosSemImagem(plano.exercicios), atualizado_em: agoraIso, excluido_em: null
+    });
+    for (const sessao of ficha.historico ?? []) {
+      sessoes.push({
+        id: uuidDeterministico(`sessao:${userId}:${ficha.id}:${sessao.fim}:${sessao.nome}`),
+        user_id: userId, ficha_id: fichaId, id_local_ficha: ficha.id,
+        nome: sessao.nome, fim: sessao.fim, volume: sessao.volume,
+        tempos: {
+          duracaoMs: sessao.duracaoMs, ativoMs: sessao.ativoMs, descansoMs: sessao.descansoMs,
+          pausasMs: sessao.pausasMs, ociosoMs: sessao.ociosoMs, preparacaoMs: sessao.preparacaoMs,
+          pausaManualMs: sessao.pausaManualMs, seriesPrevistas: sessao.seriesPrevistas,
+          tolerancia: sessao.tolerancia, toleranciaTotalMs: sessao.toleranciaTotalMs
+        },
+        exercicios: sessao.exercicios
+      });
+    }
+  });
+  for (const item of catalogo?.personalizados ?? []) {
+    personalizados.push({
+      id: uuidDeterministico(`personalizado:${userId}:${item.id}`),
+      user_id: userId, id_local: item.id, nome: item.nome, grupo: item.grupo,
+      equipamento: item.equipamento, unilateral: !!item.unilateral,
+      atualizado_em: agoraIso, excluido_em: null
+    });
+  }
+  const preferencias = {
+    user_id: userId, dados: catalogo?.preferencias ?? {},
+    treino_dia_id: catalogo?.treinoDiaId ?? null, atualizado_em: agoraIso
+  };
+  return { preferencias, fichas, sessoes, personalizados };
+}
+
+function resumoLocal(catalogo) {
+  const treinos = catalogo?.treinos ?? [];
+  return {
+    fichas: treinos.length,
+    sessoes: treinos.reduce((total, f) => total + (f.historico?.length ?? 0), 0)
+  };
+}
+
+// Fila de envio: um item por registro; enfileirar de novo substitui o anterior.
+function enfileirar(fila, item) {
+  const chave = item.tabela + ":" + (item.linha.id ?? item.linha.user_id);
+  return [...fila.filter(i => i.chave !== chave), { ...item, chave }];
+}
+
+function itensDaSincronizacao(linhas) {
+  return [
+    { tabela: "preferencias", linha: linhas.preferencias },
+    ...linhas.fichas.map(linha => ({ tabela: "fichas", linha })),
+    ...linhas.personalizados.map(linha => ({ tabela: "personalizados", linha })),
+    ...linhas.sessoes.map(linha => ({ tabela: "sessoes", linha }))
+  ];
+}
+
+// Junta o que veio do servidor no catálogo local sem apagar nada local:
+// fichas novas entram, sessões novas entram no histórico da ficha certa.
+function mesclarRemoto(catalogo, remoto) {
+  const base = catalogo ?? { treinoDiaId: null, treinos: [] };
+  const treinos = [...(base.treinos ?? [])];
+  const porIdLocal = new Map(treinos.map(f => [f.id, f]));
+  for (const linha of remoto.fichas ?? []) {
+    if (linha.excluido_em || porIdLocal.has(linha.id_local)) continue;
+    const ficha = {
+      id: linha.id_local, nome: linha.nome, etapa: linha.etapa ?? undefined,
+      descansoApos: !!linha.descanso_apos, atual: null,
+      exercicios: linha.exercicios ?? [], historico: []
+    };
+    treinos.push(ficha);
+    porIdLocal.set(ficha.id, ficha);
+  }
+  let sessoesNovas = 0;
+  for (const linha of remoto.sessoes ?? []) {
+    const ficha = porIdLocal.get(linha.id_local_ficha);
+    if (!ficha) continue;
+    ficha.historico = ficha.historico ?? [];
+    if (ficha.historico.some(s => s.fim === linha.fim && s.nome === linha.nome)) continue;
+    ficha.historico.push({
+      nome: linha.nome, fim: linha.fim, volume: Number(linha.volume) || 0,
+      ...Object.fromEntries(Object.entries(linha.tempos ?? {}).filter(([, v]) => v !== undefined && v !== null)),
+      exercicios: linha.exercicios ?? []
+    });
+    ficha.historico.sort((a, b) => Date.parse(a.fim) - Date.parse(b.fim));
+    sessoesNovas++;
+  }
+  const personalizados = [...(base.personalizados ?? [])];
+  for (const linha of remoto.personalizados ?? []) {
+    if (linha.excluido_em || personalizados.some(p => p.id === linha.id_local)) continue;
+    personalizados.push({
+      id: linha.id_local, nome: linha.nome, grupo: linha.grupo,
+      equipamento: linha.equipamento, unilateral: !!linha.unilateral, custom: true
+    });
+  }
+  const preferencias = { ...(remoto.preferencias?.dados ?? {}), ...(base.preferencias ?? {}) };
+  if (!preferencias.nomePreferido && remoto.preferencias?.dados?.nomePreferido) {
+    preferencias.nomePreferido = remoto.preferencias.dados.nomePreferido;
+  }
+  return {
+    catalogo: {
+      ...base,
+      treinoDiaId: base.treinoDiaId ?? remoto.preferencias?.treino_dia_id ?? treinos[0]?.id ?? null,
+      treinos, personalizados,
+      ...(Object.keys(preferencias).length ? { preferencias } : {})
+    },
+    sessoesNovas
+  };
+}
+
+// ---------- navegador: sessão, rede e telas ----------
+
+function contaConfigurada() {
+  return typeof PERIODX_SUPABASE !== "undefined" && !!PERIODX_SUPABASE.url && !!PERIODX_SUPABASE.chavePublica;
+}
+
+function lerSessaoConta() {
+  try { return JSON.parse(localStorage.getItem(chaveSessaoConta)); } catch { return null; }
+}
+
+function salvarSessaoConta(sessao) {
+  if (sessao) localStorage.setItem(chaveSessaoConta, JSON.stringify(sessao));
+  else localStorage.removeItem(chaveSessaoConta);
+}
+
+async function chamarSupabase(caminho, { metodo = "GET", corpo, token, prefer } = {}) {
+  const resposta = await fetch(PERIODX_SUPABASE.url.replace(/\/$/, "") + caminho, {
+    method: metodo,
+    headers: {
+      apikey: PERIODX_SUPABASE.chavePublica,
+      Authorization: "Bearer " + (token ?? PERIODX_SUPABASE.chavePublica),
+      "Content-Type": "application/json",
+      ...(prefer ? { Prefer: prefer } : {})
+    },
+    ...(corpo !== undefined ? { body: JSON.stringify(corpo) } : {})
+  });
+  const texto = await resposta.text();
+  const dados = texto ? JSON.parse(texto) : null;
+  if (!resposta.ok) {
+    const erro = new Error(dados?.msg ?? dados?.message ?? dados?.error_description ?? "Erro " + resposta.status);
+    erro.status = resposta.status;
+    throw erro;
+  }
+  return dados;
+}
+
+async function sessaoValida() {
+  const sessao = lerSessaoConta();
+  if (!sessao?.access_token) return null;
+  if (sessao.expires_at && sessao.expires_at * 1000 > Date.now() + 60_000) return sessao;
+  try {
+    const nova = await chamarSupabase("/auth/v1/token?grant_type=refresh_token", {
+      metodo: "POST", corpo: { refresh_token: sessao.refresh_token }
+    });
+    salvarSessaoConta(nova);
+    return nova;
+  } catch {
+    salvarSessaoConta(null);
+    return null;
+  }
+}
+
+function lerFila() {
+  try { return JSON.parse(localStorage.getItem(chaveFilaEnvio)) ?? []; } catch { return []; }
+}
+
+function salvarFila(fila) {
+  localStorage.setItem(chaveFilaEnvio, JSON.stringify(fila));
+}
+
+let estadoSync = "local"; // local | sincronizado | aguardando | erro
+function mostrarEstadoSync() {
+  const rotulos = {
+    local: "Sem conta: seus dados estão só neste aparelho.",
+    sincronizado: "Sincronizado",
+    aguardando: "Aguardando conexão — seus dados estão salvos neste aparelho.",
+    erro: "Erro ao sincronizar — seus dados estão salvos neste aparelho."
+  };
+  for (const el of document.querySelectorAll("[data-estado-sync]")) el.textContent = rotulos[estadoSync];
+}
+
+async function enviarFila() {
+  if (!contaConfigurada()) return;
+  const sessao = await sessaoValida();
+  if (!sessao) { estadoSync = "local"; mostrarEstadoSync(); return; }
+  let fila = lerFila();
+  if (!fila.length) { estadoSync = "sincronizado"; mostrarEstadoSync(); return; }
+  estadoSync = "aguardando"; mostrarEstadoSync();
+  const restantes = [];
+  for (const item of fila) {
+    try {
+      const conflito = item.tabela === "preferencias" ? "user_id" : "id";
+      await chamarSupabase(`/rest/v1/${item.tabela}?on_conflict=${conflito}`, {
+        metodo: "POST", token: sessao.access_token, corpo: [item.linha],
+        // Sessão é imutável: se já existe, ignora em vez de reescrever.
+        prefer: item.tabela === "sessoes"
+          ? "resolution=ignore-duplicates,return=minimal"
+          : "resolution=merge-duplicates,return=minimal"
+      });
+    } catch (erro) {
+      restantes.push(item);
+      estadoSync = erro.status ? "erro" : "aguardando";
+    }
+  }
+  salvarFila(restantes);
+  if (!restantes.length) estadoSync = "sincronizado";
+  mostrarEstadoSync();
+}
+
+// Enfileira o catálogo atual inteiro (upserts idempotentes) e tenta enviar.
+// Chamado ao abrir, ao voltar a rede e ao finalizar treino.
+async function sincronizarAgora() {
+  if (!contaConfigurada()) return;
+  const sessao = await sessaoValida();
+  if (!sessao) { estadoSync = "local"; mostrarEstadoSync(); return; }
+  if (localStorage.getItem(chaveImportado) !== sessao.user.id) return; // importação ainda não confirmada
+  let catalogo = null;
+  try { catalogo = lerCatalogo(); } catch { /* catálogo inválido não sobe */ }
+  if (catalogo) {
+    let fila = lerFila();
+    for (const item of itensDaSincronizacao(linhasDoCatalogo(catalogo, sessao.user.id))) {
+      fila = enfileirar(fila, item);
+    }
+    salvarFila(fila);
+  }
+  await enviarFila();
+}
+
+async function buscarRemoto(sessao) {
+  const token = sessao.access_token;
+  const [preferencias, fichas, sessoes, personalizados] = await Promise.all([
+    chamarSupabase("/rest/v1/preferencias?select=*", { token }),
+    chamarSupabase("/rest/v1/fichas?select=*&order=ordem", { token }),
+    chamarSupabase("/rest/v1/sessoes?select=*&order=fim", { token }),
+    chamarSupabase("/rest/v1/personalizados?select=*", { token })
+  ]);
+  return { preferencias: preferencias[0] ?? null, fichas, sessoes, personalizados };
+}
+
+async function importarEDevolver(sessao) {
+  const remoto = await buscarRemoto(sessao);
+  let catalogo = null;
+  try { catalogo = lerCatalogo(); } catch { /* segue sem local */ }
+  const { catalogo: mesclado } = mesclarRemoto(catalogo, remoto);
+  if (mesclado.treinos.length) {
+    localStorage.setItem(chaveFicha, JSON.stringify(validarCatalogo(mesclado)));
+    if (mesclado.preferencias?.nomePreferido) {
+      localStorage.setItem("periodx.nomePreferido", mesclado.preferencias.nomePreferido);
+    }
+  }
+  localStorage.setItem(chaveImportado, sessao.user.id);
+  await sincronizarAgora();
+  window.dispatchEvent(new Event("periodx:catalogo-restaurado"));
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("DOMContentLoaded", () => {
+    mostrarEstadoSync();
+    sincronizarAgora().catch(() => {});
+    window.addEventListener("online", () => sincronizarAgora().catch(() => {}));
+    montarTelaConta();
+  });
+}
+
+function montarTelaConta() {
+  const area = document.querySelector("#area-conta");
+  if (!area) return;
+  const aviso = area.querySelector("#aviso-conta");
+  const formulario = area.querySelector("#form-conta");
+  const logado = area.querySelector("#conta-logada");
+  const emailLogado = area.querySelector("#conta-email");
+
+  async function atualizar() {
+    const sessao = contaConfigurada() ? await sessaoValida() : null;
+    formulario.hidden = !!sessao;
+    logado.hidden = !sessao;
+    if (sessao) emailLogado.textContent = sessao.user.email;
+    if (!contaConfigurada()) {
+      aviso.textContent = "Conta ainda não ativada nesta versão. Seus dados seguem salvos neste aparelho.";
+      formulario.querySelectorAll("button, input").forEach(el => { el.disabled = true; });
+    }
+    mostrarEstadoSync();
+  }
+
+  async function depoisDeEntrar(sessao) {
+    salvarSessaoConta(sessao);
+    await atualizar();
+    if (localStorage.getItem(chaveImportado) === sessao.user.id) {
+      await sincronizarAgora();
+      return;
+    }
+    let catalogo = null;
+    try { catalogo = lerCatalogo(); } catch { /* sem local válido */ }
+    const resumo = resumoLocal(catalogo);
+    const remoto = await buscarRemoto(sessao).catch(() => null);
+    const temRemoto = remoto && (remoto.fichas.length || remoto.sessoes.length);
+    const mensagem = temRemoto
+      ? `Sua conta já tem ${remoto.fichas.length} ficha(s) e ${remoto.sessoes.length} treino(s). ` +
+        `Neste aparelho há ${resumo.fichas} ficha(s) e ${resumo.sessoes} treino(s). Juntar os dois lados? Nada local é apagado.`
+      : `Encontramos neste aparelho ${resumo.fichas} ficha(s) e ${resumo.sessoes} treino(s) finalizado(s). ` +
+        "Enviar para a sua conta? Nada local é apagado.";
+    if (window.confirm(mensagem)) {
+      aviso.textContent = "Sincronizando…";
+      await importarEDevolver(sessao);
+      aviso.textContent = "Conta conectada e dados sincronizados.";
+    } else {
+      aviso.textContent = "Conta conectada. A importação pode ser feita depois, saindo e entrando de novo.";
+    }
+  }
+
+  formulario.addEventListener("submit", async evento => {
+    evento.preventDefault();
+    const email = area.querySelector("#conta-email-campo").value.trim();
+    const senha = area.querySelector("#conta-senha").value;
+    const acao = evento.submitter?.value ?? "entrar";
+    aviso.textContent = "Aguarde…";
+    try {
+      if (acao === "criar") {
+        const dados = await chamarSupabase("/auth/v1/signup", { metodo: "POST", corpo: { email, password: senha } });
+        if (dados.access_token) await depoisDeEntrar(dados);
+        else aviso.textContent = "Conta criada. Confirme pelo e-mail que enviamos e depois entre aqui.";
+      } else {
+        const dados = await chamarSupabase("/auth/v1/token?grant_type=password", {
+          metodo: "POST", corpo: { email, password: senha }
+        });
+        await depoisDeEntrar(dados);
+      }
+    } catch (erro) {
+      aviso.textContent = erro.status === 400
+        ? "E-mail ou senha não conferem, ou a conta ainda não foi confirmada pelo e-mail."
+        : "Não deu para conectar agora. Seus dados seguem salvos neste aparelho.";
+    }
+  });
+
+  area.querySelector("#conta-recuperar").addEventListener("click", async () => {
+    const email = area.querySelector("#conta-email-campo").value.trim();
+    if (!email) { aviso.textContent = "Escreva seu e-mail acima para receber o link de recuperação."; return; }
+    try {
+      await chamarSupabase("/auth/v1/recover", { metodo: "POST", corpo: { email } });
+      aviso.textContent = "Se houver conta com esse e-mail, o link de recuperação foi enviado.";
+    } catch {
+      aviso.textContent = "Não deu para enviar agora. Tente de novo com conexão.";
+    }
+  });
+
+  area.querySelector("#conta-sair").addEventListener("click", async () => {
+    const sessao = lerSessaoConta();
+    if (sessao) {
+      await chamarSupabase("/auth/v1/logout", { metodo: "POST", token: sessao.access_token }).catch(() => {});
+    }
+    salvarSessaoConta(null);
+    localStorage.removeItem(chaveImportado);
+    estadoSync = "local";
+    aviso.textContent = "Você saiu. Os dados continuam neste aparelho.";
+    await atualizar();
+  });
+
+  area.querySelector("#conta-excluir").addEventListener("click", async () => {
+    if (!window.confirm("Excluir sua conta e todos os dados dela no servidor? Os dados deste aparelho continuam aqui.")) return;
+    const sessao = await sessaoValida();
+    if (!sessao) return;
+    try {
+      await chamarSupabase("/rest/v1/rpc/excluir_minha_conta", { metodo: "POST", token: sessao.access_token, corpo: {} });
+      salvarSessaoConta(null);
+      localStorage.removeItem(chaveImportado);
+      salvarFila([]);
+      estadoSync = "local";
+      aviso.textContent = "Conta excluída do servidor. Os dados deste aparelho foram mantidos.";
+      await atualizar();
+    } catch {
+      aviso.textContent = "Não deu para excluir agora. Tente de novo com conexão.";
+    }
+  });
+
+  atualizar().catch(() => {});
+}

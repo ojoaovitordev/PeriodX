@@ -1,0 +1,8 @@
+// Configuração pública do Supabase do app (projeto separado do da lista de espera).
+// Preencher após criar o projeto "periodx-app": URL do projeto e chave pública
+// (anon/publishable). A proteção real é o RLS no banco; nenhuma chave secreta
+// (service_role) pode entrar aqui.
+const PERIODX_SUPABASE = {
+  url: "",
+  chavePublica: ""
+};

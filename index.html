@@ -16,6 +16,8 @@
   <script src="metricas.js" defer></script>
   <script src="home.js" defer></script>
   <script src="backup.js" defer></script>
+  <script src="conta-config.js" defer></script>
+  <script src="conta.js" defer></script>
 </head>
 
 <body class="periodx-home">
@@ -169,6 +171,32 @@
           <button type="button" class="botao" id="fechar-perfil">Cancelar</button>
         </div>
       </form>
+      <section id="area-conta" aria-labelledby="titulo-conta">
+        <h3 id="titulo-conta">Conta e sincronização</h3>
+        <p class="home-secundario">Crie uma conta para não perder seu histórico ao trocar de celular. Sem conta, o app funciona igual, só neste aparelho.</p>
+        <p class="home-secundario" data-estado-sync role="status"></p>
+        <form id="form-conta">
+          <label>E-mail
+            <input id="conta-email-campo" type="email" autocomplete="email" required>
+          </label>
+          <label>Senha
+            <input id="conta-senha" type="password" autocomplete="current-password" minlength="6" required>
+          </label>
+          <div class="acoes-backup">
+            <button type="submit" class="botao botao-primario" value="entrar">Entrar</button>
+            <button type="submit" class="botao" value="criar">Criar conta</button>
+            <button type="button" class="botao" id="conta-recuperar">Esqueci a senha</button>
+          </div>
+        </form>
+        <div id="conta-logada" hidden>
+          <p class="home-secundario">Conectado como <strong id="conta-email"></strong></p>
+          <div class="acoes-backup">
+            <button type="button" class="botao" id="conta-sair">Sair</button>
+            <button type="button" class="botao" id="conta-excluir">Excluir conta</button>
+          </div>
+        </div>
+        <p class="home-secundario" id="aviso-conta" role="status"></p>
+      </section>
     </dialog>
   </div>
   

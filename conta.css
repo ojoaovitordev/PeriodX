@@ -72,3 +72,4 @@
 .perfil-conta .conta-sub { margin-top: 0; }
 #conta-logada { display: grid; gap: .6rem; }
 #conta-logada[hidden] { display: none; }
+.acoes-backup-config { display: grid; gap: .6rem; }

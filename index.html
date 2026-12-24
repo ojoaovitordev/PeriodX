@@ -135,29 +135,6 @@
         </details>
       </section>
 
-      <section class="home-card home-backup" id="backup-local" aria-labelledby="titulo-backup">
-        <h2 id="titulo-backup">Backup local</h2>
-        <p class="home-secundario">Guarde ou restaure fichas, séries, histórico e imagens deste navegador.</p>
-        <div class="acoes-backup">
-          <button class="treino-controle" id="exportar-backup" type="button" disabled>Exportar backup</button>
-          <button class="treino-controle" id="importar-backup" type="button" disabled>Importar backup</button>
-          <input id="arquivo-backup" type="file" accept=".json,application/json" hidden>
-        </div>
-        <p class="home-secundario" id="aviso-backup" role="status"></p>
-
-        <dialog class="periodx-dialog" id="confirmar-backup" aria-labelledby="titulo-restauracao"
-                aria-describedby="resumo-backup instrucao-backup">
-          <h2 id="titulo-restauracao">Restaurar backup</h2>
-          <p id="resumo-backup"></p>
-          <p class="home-secundario" id="instrucao-backup"></p>
-          <p id="aviso-restauracao" role="status"></p>
-          <div class="acoes-backup">
-            <button class="treino-controle" id="copiar-dados-atuais" type="button">Baixar dados atuais</button>
-            <button class="treino-controle" id="cancelar-backup" type="button" autofocus>Cancelar</button>
-            <button class="treino-controle" id="restaurar-backup" type="button">Restaurar backup</button>
-          </div>
-        </dialog>
-      </section>
     </main>
 
     <dialog id="perfil" class="periodx-dialog conta-dialogo" aria-labelledby="titulo-perfil">
@@ -183,6 +160,30 @@
           <button type="button" class="botao conta-secundario" id="conta-excluir">Excluir conta</button>
         </div>
         <p class="conta-aviso" id="aviso-conta" role="status"></p>
+      </section>
+
+      <section class="perfil-conta perfil-backup" id="backup-local" aria-labelledby="titulo-backup">
+        <h3 id="titulo-backup">Backup e importação</h3>
+        <p class="conta-sub">Guarde ou restaure fichas, séries, histórico e imagens deste navegador.</p>
+        <div class="acoes-backup-config">
+          <button class="botao conta-secundario" id="exportar-backup" type="button" disabled>Exportar backup</button>
+          <button class="botao conta-secundario" id="importar-backup" type="button" disabled>Importar backup</button>
+          <input id="arquivo-backup" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p class="conta-aviso" id="aviso-backup" role="status"></p>
+
+        <dialog class="periodx-dialog" id="confirmar-backup" aria-labelledby="titulo-restauracao"
+                aria-describedby="resumo-backup instrucao-backup">
+          <h2 id="titulo-restauracao">Restaurar backup</h2>
+          <p id="resumo-backup"></p>
+          <p class="home-secundario" id="instrucao-backup"></p>
+          <p id="aviso-restauracao" role="status"></p>
+          <div class="acoes-backup">
+            <button class="treino-controle" id="copiar-dados-atuais" type="button">Baixar dados atuais</button>
+            <button class="treino-controle" id="cancelar-backup" type="button" autofocus>Cancelar</button>
+            <button class="treino-controle" id="restaurar-backup" type="button">Restaurar backup</button>
+          </div>
+        </dialog>
       </section>
       <p class="conta-assinatura" aria-hidden="true">Registre. Analise. Supere.</p>
     </dialog>

@@ -313,7 +313,11 @@
   // Primeira abertura sem nome preferido: pergunta antes de qualquer outra coisa.
   let nomeSalvo = localStorage.getItem("periodx.nomePreferido")?.trim();
   try { nomeSalvo = lerCatalogo()?.preferencias?.nomePreferido?.trim() || nomeSalvo; } catch { /* segue sem nome */ }
-  if (!nomeSalvo && !sessionStorage.getItem("periodx.nomePreferidoAdiado")) {
+  if (location.hash === "#backup-local") {
+    // Links antigos de backup abrem direto nas configurações, na seção certa.
+    dialogoPerfil.showModal();
+    porId("backup-local").scrollIntoView();
+  } else if (!nomeSalvo && !sessionStorage.getItem("periodx.nomePreferidoAdiado")) {
     porId("nome-preferido").value = "";
     dialogoPerfil.showModal();
   }

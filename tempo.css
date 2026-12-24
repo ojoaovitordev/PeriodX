@@ -43,7 +43,7 @@
 .ritmo-anel {
   display: grid; place-items: center; width: min(10.5rem,100%); aspect-ratio: 1; margin: 1rem auto;
   border-radius: 50%;
-  background: conic-gradient(#caff00 0 var(--fim-0), #75c9ff 0 var(--fim-1),
+  background: conic-gradient(#acfb0a 0 var(--fim-0), #75c9ff 0 var(--fim-1),
     #cfb0ff 0 var(--fim-2), #ffab65 0 var(--fim-3), #353b44 0);
 }
 .ritmo-anel div {
@@ -55,7 +55,7 @@
 .ritmo-tempos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; margin: 1rem 0; }
 .ritmo-tempos span {
   text-align: center; border-radius: .55rem; padding: .55rem 0; font-size: clamp(.72rem,3cqw,.86rem);
-  font-variant-numeric: tabular-nums; color: #caff00; border-top: 3px solid;
+  font-variant-numeric: tabular-nums; color: #acfb0a; border-top: 3px solid;
   background: #1d2510; overflow-wrap: anywhere;
 }
 .ritmo-tempos span:nth-child(2) { background: #102436; color: #75c9ff; }
@@ -84,3 +84,7 @@
 .primeira-ficha p { font-size: .9375rem; color: var(--secundario); }
 .primeira-ficha a { padding: .625rem; text-align: center; font-weight: 600; }
 #ritmo-resumo, #ritmo-historico { margin-block: 1rem; }
+
+/* Card de tempo na mesma pele do app. */
+.ritmo { border-color: rgb(255 255 255 / 9%); border-radius: 1.25rem; background: linear-gradient(165deg, rgb(255 255 255 / 5.5%), rgb(255 255 255 / 1.5%)); box-shadow: 0 .625rem 1.75rem rgb(0 0 0 / 35%); }
+.ritmo-anel-centro { background: #101214; }

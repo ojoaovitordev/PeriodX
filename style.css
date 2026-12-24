@@ -179,3 +179,50 @@ select { padding-inline-end: 1.5rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+
+/* Estética instagramável em todo o app: mesma estrutura, pele única.
+   Grafite fosco, vidro sutil e lima oficial #ACFB0A com brilho pontual. */
+:root {
+  --lima: #acfb0a;
+  --lima-marca: #acfb0a;
+  --acao: linear-gradient(180deg, #c2ff3d, #9df000);
+  --superficie: linear-gradient(165deg, rgb(255 255 255 / 5.5%), rgb(255 255 255 / 1.5%));
+  --raio: 1.25rem;
+  --raio-campo: .75rem;
+}
+body {
+  background:
+    radial-gradient(130% 55% at 85% -5%, rgb(172 251 10 / 14%), transparent 55%),
+    radial-gradient(120% 60% at 50% 0%, #1a1e22, #08090a 62%);
+  background-attachment: fixed;
+}
+h1 { font-size: 1.65rem; font-weight: 850; }
+h2 { font-size: 1.25rem; font-weight: 800; }
+.cartao, .home-card, .treino-card {
+  border-color: rgb(255 255 255 / 9%);
+  box-shadow: 0 .625rem 1.75rem rgb(0 0 0 / 35%);
+}
+.botao, .treino-controle { border-radius: 1rem; background: rgb(255 255 255 / 4%); }
+.botao-primario, .botao-iniciar, #restaurar-backup, #form-ficha button[type="submit"] {
+  background: var(--acao);
+  box-shadow: 0 .75rem 1.875rem rgb(172 251 10 / 28%);
+  font-weight: 800;
+}
+.botao-primario:disabled, .botao-iniciar:disabled { box-shadow: none; }
+input:not([type="checkbox"]):not([type="file"]), select, textarea {
+  border-color: rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 6%);
+}
+.periodx-dialog {
+  border-color: rgb(172 251 10 / 30%);
+  border-radius: 1.5rem;
+  background: linear-gradient(170deg, #191d21, #0b0c0e);
+  box-shadow: 0 1.5rem 3.75rem rgb(0 0 0 / 60%);
+}
+.menu-inferior {
+  background: linear-gradient(170deg, rgb(25 29 33 / 92%), rgb(11 12 14 / 96%));
+  border-color: rgb(255 255 255 / 9%);
+  backdrop-filter: blur(.75rem);
+}
+.menu-inferior > [aria-current="page"] { text-shadow: 0 0 1rem rgb(172 251 10 / 45%); }
+.menu-inferior > [aria-current="page"] .icone { filter: drop-shadow(0 0 .5rem rgb(172 251 10 / 55%)); }

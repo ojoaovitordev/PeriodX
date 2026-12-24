@@ -102,3 +102,7 @@ body.em-imersao { background: #000; }
   .balao-imersao { height: clamp(13rem, 44dvh, 15.5rem); padding-block: .75rem; }
   .valores-imersao { margin-top: .875rem; }
 }
+
+/* Imersão com o mesmo brilho lima do restante do app. */
+body.em-imersao { background: radial-gradient(130% 55% at 85% -5%, rgb(172 251 10 / 16%), transparent 55%), radial-gradient(120% 60% at 50% 0%, #1a1e22, #050606 62%); }
+.balao-imersao { border-color: rgb(172 251 10 / 30%); box-shadow: 0 1.5rem 3.75rem rgb(0 0 0 / 60%), 0 0 2.5rem rgb(172 251 10 / 12%); }

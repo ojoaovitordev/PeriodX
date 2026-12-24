@@ -91,6 +91,12 @@ function metadadosAceite(agoraIso = new Date().toISOString()) {
   };
 }
 
+// Turnstile: o Supabase Auth lê o token em gotrue_meta_security.captcha_token
+// (signup, login por senha e recuperação). Sem token, corpo vai como antes.
+function comCaptcha(corpo, token) {
+  return token ? { ...corpo, gotrue_meta_security: { captcha_token: token } } : corpo;
+}
+
 // Fila de envio: um item por registro; enfileirar de novo substitui o anterior.
 function enfileirar(fila, item) {
   const chave = item.tabela + ":" + (item.linha.id ?? item.linha.user_id);
@@ -332,7 +338,48 @@ function montarTelaConta() {
   const avisoAceites = tela.querySelector("#conta-aviso-aceites");
   const recuperarLinha = tela.querySelector("#conta-recuperar-linha");
   const senhaCampo = tela.querySelector("#conta-senha");
+  const caixaTurnstile = tela.querySelector("#conta-turnstile");
   let modo = "entrar";
+  // Cloudflare Turnstile: só existe com site key preenchida em conta-config.js.
+  const siteKeyTurnstile = typeof PERIODX_SUPABASE !== "undefined"
+    ? (PERIODX_SUPABASE.turnstileSiteKey ?? "").trim() : "";
+  let tokenTurnstile = "";
+  let widgetTurnstile = null;
+
+  function resetarTurnstile() {
+    tokenTurnstile = "";
+    if (widgetTurnstile !== null && window.turnstile) window.turnstile.reset(widgetTurnstile);
+  }
+
+  function montarTurnstile() {
+    if (!siteKeyTurnstile || widgetTurnstile !== null) return;
+    caixaTurnstile.hidden = false;
+    const renderizar = () => {
+      if (widgetTurnstile !== null || !window.turnstile) return;
+      widgetTurnstile = window.turnstile.render(caixaTurnstile, {
+        sitekey: siteKeyTurnstile,
+        theme: "dark",
+        language: "pt-BR",
+        callback: token => { tokenTurnstile = token; },
+        "expired-callback": () => { tokenTurnstile = ""; },
+        "error-callback": () => { tokenTurnstile = ""; }
+      });
+    };
+    if (window.turnstile) { renderizar(); return; }
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async = true;
+    script.onload = renderizar;
+    document.head.append(script);
+  }
+
+  // Sem site key: segue como antes. Com site key: exige token fresco.
+  function exigirTurnstile() {
+    if (!siteKeyTurnstile) return true;
+    if (tokenTurnstile) return true;
+    avisoTela.textContent = "Confirme a verificação para continuar.";
+    return false;
+  }
 
   function lerAceites() {
     return {
@@ -343,6 +390,7 @@ function montarTelaConta() {
   }
 
   function aplicarModo(novo) {
+    if (novo !== modo) resetarTurnstile();
     modo = novo;
     const criando = modo === "criar";
     abaEntrar.setAttribute("aria-selected", String(!criando));
@@ -372,6 +420,7 @@ function montarTelaConta() {
     aplicarModo("entrar");
     avisoTela.textContent = contaConfigurada() ? "" :
       "Conta ainda não ativada nesta versão. Seus dados seguem salvos neste aparelho.";
+    montarTurnstile();
     tela.showModal();
   });
   tela.querySelector("#fechar-conta").addEventListener("click", () => tela.close());
@@ -414,6 +463,7 @@ function montarTelaConta() {
   formulario.addEventListener("submit", async evento => {
     evento.preventDefault();
     if (modo === "criar" && !aceitesCompletos(lerAceites())) { atualizarBotao(); return; }
+    if (!exigirTurnstile()) return;
     const email = tela.querySelector("#conta-email-campo").value.trim();
     const senha = senhaCampo.value;
     avisoTela.textContent = "Aguarde…";
@@ -421,13 +471,13 @@ function montarTelaConta() {
       if (modo === "criar") {
         const dados = await chamarSupabase("/auth/v1/signup", {
           metodo: "POST",
-          corpo: { email, password: senha, data: metadadosAceite() }
+          corpo: comCaptcha({ email, password: senha, data: metadadosAceite() }, tokenTurnstile)
         });
         if (dados.access_token) await depoisDeEntrar(dados);
         else avisoTela.textContent = "Conta criada. Confirme pelo e-mail que enviamos e depois entre aqui.";
       } else {
         const dados = await chamarSupabase("/auth/v1/token?grant_type=password", {
-          metodo: "POST", corpo: { email, password: senha }
+          metodo: "POST", corpo: comCaptcha({ email, password: senha }, tokenTurnstile)
         });
         await depoisDeEntrar(dados);
       }
@@ -435,17 +485,22 @@ function montarTelaConta() {
       avisoTela.textContent = erro.status === 400
         ? "E-mail ou senha não conferem, ou a conta ainda não foi confirmada pelo e-mail."
         : "Não deu para conectar agora. Seus dados seguem salvos neste aparelho.";
+    } finally {
+      resetarTurnstile(); // token é de uso único
     }
   });
 
   tela.querySelector("#conta-recuperar").addEventListener("click", async () => {
     const email = tela.querySelector("#conta-email-campo").value.trim();
     if (!email) { avisoTela.textContent = "Escreva seu e-mail acima para receber o link de recuperação."; return; }
+    if (!exigirTurnstile()) return;
     try {
-      await chamarSupabase("/auth/v1/recover", { metodo: "POST", corpo: { email } });
+      await chamarSupabase("/auth/v1/recover", { metodo: "POST", corpo: comCaptcha({ email }, tokenTurnstile) });
       avisoTela.textContent = "Se houver conta com esse e-mail, o link de recuperação foi enviado.";
     } catch {
       avisoTela.textContent = "Não deu para enviar agora. Tente de novo com conexão.";
+    } finally {
+      resetarTurnstile();
     }
   });
 

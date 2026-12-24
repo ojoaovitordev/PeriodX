@@ -37,6 +37,8 @@
   accent-color: var(--lima); cursor: pointer;
 }
 .conta-check a { color: var(--lima); font-weight: 700; }
+.conta-turnstile { display: flex; justify-content: center; min-height: 65px; }
+.conta-turnstile[hidden] { display: none; }
 .conta-principal { width: 100%; min-height: 3.4rem; border-radius: 1rem; font-size: 1rem; }
 .conta-principal:disabled { background: #23282e; color: #59636f; box-shadow: none; }
 .conta-centro { text-align: center; }

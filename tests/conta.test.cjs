@@ -99,3 +99,11 @@ test('aceites: criar conta exige termos, maioridade e privacidade', () => {
   assert.equal(meta.maioridade_confirmada, true);
   assert.equal(meta.documentos_versao, '2026-12-24');
 });
+
+test('Turnstile: token vai em gotrue_meta_security; sem token, corpo intacto', () => {
+  const com = run(`comCaptcha({ email: 'a@b.c', password: 'x' }, 'token-123')`);
+  assert.equal(com.gotrue_meta_security.captcha_token, 'token-123');
+  assert.equal(com.email, 'a@b.c');
+  const sem = run(`comCaptcha({ email: 'a@b.c' }, '')`);
+  assert.equal(sem.gotrue_meta_security, undefined);
+});

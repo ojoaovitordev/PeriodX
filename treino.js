@@ -666,30 +666,12 @@ function mostrarSessaoAnterior(exercicio) {
   }
 }
 
-function mostrarGuiaDaSessao(exercicio) {
-  const figura = montarGuia(exercicio);
-  const legenda = figura.querySelector("figcaption");
-  if (legenda) {
-    const instrucoes = document.createElement("details");
-    instrucoes.className = "guia-instrucoes";
-    const abrir = document.createElement("summary");
-    abrir.title = "Como executar";
-    abrir.setAttribute("aria-label", "Como executar " + exercicio.nome);
-    abrir.append(icone("info"));
-    const texto = document.createElement("p");
-    texto.textContent = legenda.textContent;
-    instrucoes.append(abrir, texto);
-    legenda.replaceChildren(instrucoes);
-  }
-  document.querySelector("#guia-atual").replaceChildren(figura);
-}
 
 function atualizarExercicio() {
   const exercicio = exercicios[indiceAtual];
   nomeAtual.textContent = exercicio.nome;
   const grupo = guiaDoExercicio(exercicio)?.grupo;
   document.querySelector("#grupo-exercicio").textContent = grupo ? grupo + " · " : "";
-  mostrarGuiaDaSessao(exercicio);
   mostrarSessaoAnterior(exercicio);
   posicao.textContent = `${indiceAtual + 1} de ${exercicios.length}`;
   document.querySelector("#progresso-exercicio").textContent = `${indiceAtual + 1}/${exercicios.length}`;

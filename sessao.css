@@ -208,3 +208,43 @@
   #guia-atual .guia-movimento img { height: auto; min-height: 9rem; max-height: 17rem; }
   .indicadores-sessao, .descanso-sessao { padding-inline: 1rem; }
 }
+
+/* Estética da sessão: mesma estrutura, pele instagramável (aprovada em ilustração). */
+.sessao-aberta { --lima: #acfb0a; --lima-marca: #acfb0a; }
+.sessao-aberta body, body.sessao-aberta {
+  background:
+    radial-gradient(130% 55% at 85% -5%, rgb(172 251 10 / 16%), transparent 55%),
+    radial-gradient(120% 60% at 50% 0%, #1a1e22, #08090a 62%);
+  background-attachment: fixed;
+}
+.sessao-treino { gap: .8rem; }
+.sessao-treino .cartao {
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 1.25rem;
+  background: linear-gradient(165deg, rgb(255 255 255 / 5.5%), rgb(255 255 255 / 1.5%));
+  box-shadow: 0 .625rem 1.75rem rgb(0 0 0 / 35%);
+}
+.sessao-treino .indicadores-sessao dd { font-size: clamp(1rem, 4.4vw, 1.3rem); letter-spacing: -.01em; }
+.sessao-treino .cabecalho-exercicio h2 { font-size: 1.3rem; letter-spacing: -.02em; line-height: 1.15; }
+.sessao-treino .comparador { border-radius: 1rem; background: rgb(0 0 0 / 28%); }
+.sessao-treino .tabela-series input[data-campo] { border-radius: .75rem; background: rgb(255 255 255 / 6%); font-size: 1.125rem; }
+.sessao-treino .controle-reps { border-radius: .75rem; background: rgb(255 255 255 / 6%); }
+.sessao-treino .status-serie::before { border-radius: 50%; width: 1.6rem; height: 1.6rem; }
+.sessao-treino .status-serie.concluida::before { box-shadow: 0 0 .875rem rgb(172 251 10 / 55%); }
+.sessao-treino #valor-descanso {
+  color: var(--lima); font-size: 2.1rem; letter-spacing: -.02em;
+  text-shadow: 0 0 1.125rem rgb(172 251 10 / 45%);
+}
+.sessao-treino .botao-primario {
+  background: linear-gradient(180deg, #c2ff3d, #9df000);
+  box-shadow: 0 .75rem 1.875rem rgb(172 251 10 / 28%);
+}
+.sessao-rodape .botao { min-height: 3.4rem; border-radius: 1rem; font-size: .95rem; }
+.assinatura-sessao {
+  padding-top: .35rem; text-align: center; color: rgb(255 255 255 / 50%);
+  font-size: .6875rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase;
+}
+.assinatura-sessao strong { color: var(--lima); }
+@media (min-width: 48rem) {
+  .cartao-exercicio { grid-template-columns: minmax(0, 1fr); }
+}

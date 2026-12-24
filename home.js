@@ -291,7 +291,10 @@
     porId("nome-preferido").value = nome || localStorage.getItem("periodx.nomePreferido") || "";
     dialogoPerfil.showModal();
   });
-  porId("fechar-perfil").addEventListener("click", () => dialogoPerfil.close());
+  porId("fechar-perfil").addEventListener("click", () => {
+    sessionStorage.setItem("periodx.nomePreferidoAdiado", "1");
+    dialogoPerfil.close();
+  });
   porId("form-perfil").addEventListener("submit", () => {
     const nome = porId("nome-preferido").value.trim().slice(0, 40);
     if (nome) localStorage.setItem("periodx.nomePreferido", nome);
@@ -307,4 +310,11 @@
     atualizarHome();
   });
   atualizarHome();
+  // Primeira abertura sem nome preferido: pergunta antes de qualquer outra coisa.
+  let nomeSalvo = localStorage.getItem("periodx.nomePreferido")?.trim();
+  try { nomeSalvo = lerCatalogo()?.preferencias?.nomePreferido?.trim() || nomeSalvo; } catch { /* segue sem nome */ }
+  if (!nomeSalvo && !sessionStorage.getItem("periodx.nomePreferidoAdiado")) {
+    porId("nome-preferido").value = "";
+    dialogoPerfil.showModal();
+  }
 })();

@@ -26,13 +26,13 @@
       </a>
       <div class="acoes-cabecalho">
         <button type="button" class="botao-icone" disabled aria-label="Notificações indisponíveis" title="Notificações indisponíveis"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#bell"/></svg></button>
-        <button type="button" class="botao-icone" disabled aria-label="Perfil indisponível" title="Perfil indisponível"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#circle-user-round"/></svg></button>
+        <button type="button" class="botao-icone" id="abrir-perfil" aria-label="Perfil" title="Perfil" aria-haspopup="dialog"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#circle-user-round"/></svg></button>
       </div>
     </header>
 
     <main class="home-conteudo">
       <div class="home-boas-vindas">
-        <h1>Fala, atleta! <span aria-hidden="true">👊</span></h1>
+        <h1 id="saudacao">Fala! <span aria-hidden="true">👊</span></h1>
         <p>Pronto para evoluir hoje?</p>
       </div>
 
@@ -156,6 +156,20 @@
         </dialog>
       </section>
     </main>
+
+    <dialog id="perfil" class="periodx-dialog" aria-labelledby="titulo-perfil">
+      <h2 id="titulo-perfil">Perfil</h2>
+      <form id="form-perfil" method="dialog">
+        <label>Como prefere ser chamado?
+          <input id="nome-preferido" type="text" maxlength="40" autocomplete="nickname" placeholder="Ex.: João">
+        </label>
+        <p class="home-secundario">É assim que o PeriodX vai te saudar.</p>
+        <div class="acoes-backup">
+          <button type="submit" class="botao botao-primario">Salvar</button>
+          <button type="button" class="botao" id="fechar-perfil">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
   </div>
   
   <nav class="menu-inferior" aria-label="Navegação principal">

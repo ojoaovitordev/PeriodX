@@ -9,19 +9,7 @@
   isolation: isolate;
   display: grid;
   align-content: center;
-  min-height: 5.25rem;
-  background: var(--fundo);
-}
-.home-boas-vindas::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 calc(-1 * var(--margem)) 0 auto;
-  width: min(90%, 26rem);
-  pointer-events: none;
-  background: url("assets/saudacao.webp") right 38% / cover no-repeat;
-  mix-blend-mode: lighten;
-  mask-image: linear-gradient(to bottom, transparent, black 12%, black 80%, transparent);
+  padding-block: .5rem;
 }
 .home-boas-vindas h1 { font-size: clamp(1.5rem, 6vw, 1.75rem); }
 .home-boas-vindas h1 span { font-size: .82em; }
@@ -152,7 +140,4 @@
   .home-conteudo { grid-template-columns: 1fr 1fr; gap: var(--espaco-4); }
   .home-boas-vindas, .home-backup { grid-column: 1 / -1; }
   .home-boas-vindas { min-height: 6rem; }
-  .home-boas-vindas::before { right: 0; }
-  .home-semana { align-self: stretch; }
-  .home-semana .home-titulo { min-height: 2.75rem; }
-}
+  

@@ -32,6 +32,7 @@ function validarPreferencias(preferencias) {
     (preferencias.imersao === undefined || ["desativado", "serie", "completo"].includes(preferencias.imersao)) &&
     preferencias.duracaoMs > 0 && preferencias.duracaoMs % 1000 === 0 &&
     (preferencias.tolerancia === undefined || toleranciaValida(preferencias.tolerancia)) &&
+    (preferencias.nomePreferido === undefined || (typeof preferencias.nomePreferido === "string" && preferencias.nomePreferido.trim().length >= 1 && preferencias.nomePreferido.trim().length <= 40)) &&
     ["manual", "automatico"].includes(preferencias.modo);
 }
 

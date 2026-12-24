@@ -247,6 +247,13 @@
     amanha.setHours(24, 0, 0, 0);
     clearTimeout(viradaDoDia);
     viradaDoDia = setTimeout(atualizarHome, amanha - agora);
+    const nomePreferido = catalogo?.preferencias?.nomePreferido?.trim() || localStorage.getItem("periodx.nomePreferido")?.trim();
+    porId("saudacao").innerHTML = "";
+    porId("saudacao").append(nomePreferido ? `Fala, ${nomePreferido}! ` : "Fala! ");
+    const punho = document.createElement("span");
+    punho.setAttribute("aria-hidden", "true");
+    punho.textContent = "👊";
+    porId("saudacao").append(punho);
     const dia = catalogo && diaDoCiclo(catalogo, agora);
     const ficha = falhaLeitura ? null : dia?.treino;
     const historico = consultarHistorico(catalogo, agora);
@@ -277,5 +284,27 @@
     if (evento.key === chaveFicha || evento.key === null) atualizarHome();
   });
   window.addEventListener("periodx:catalogo-restaurado", atualizarHome);
+  const dialogoPerfil = porId("perfil");
+  porId("abrir-perfil").addEventListener("click", () => {
+    let nome = "";
+    try { nome = lerCatalogo()?.preferencias?.nomePreferido ?? ""; } catch { /* mantém o reserva abaixo */ }
+    porId("nome-preferido").value = nome || localStorage.getItem("periodx.nomePreferido") || "";
+    dialogoPerfil.showModal();
+  });
+  porId("fechar-perfil").addEventListener("click", () => dialogoPerfil.close());
+  porId("form-perfil").addEventListener("submit", () => {
+    const nome = porId("nome-preferido").value.trim().slice(0, 40);
+    if (nome) localStorage.setItem("periodx.nomePreferido", nome);
+    else localStorage.removeItem("periodx.nomePreferido");
+    try {
+      const catalogo = lerCatalogo();
+      if (catalogo) {
+        const preferencias = { modo: "manual", duracaoMs: descansoPadraoMs, ...catalogo.preferencias };
+        if (nome) preferencias.nomePreferido = nome; else delete preferencias.nomePreferido;
+        localStorage.setItem(chaveFicha, JSON.stringify(validarCatalogo({ ...catalogo, preferencias })));
+      }
+    } catch { /* o nome já ficou salvo localmente */ }
+    atualizarHome();
+  });
   atualizarHome();
 })();

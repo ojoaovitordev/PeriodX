@@ -237,3 +237,27 @@ html[data-tema="claro"] .volume-delta { color: #4d7c00; }
 html[data-tema="claro"] .volume-previa { background: rgb(20 24 28 / 5%); }
 html[data-tema="claro"] .volume-barras span { background: rgb(20 24 28 / 16%); }
 html[data-tema="claro"] .volume-barra { background: rgb(20 24 28 / 10%); }
+
+/* Card compartilhável de fim de treino. */
+.card-acoes { display: grid; gap: .75rem; }
+.card-botao {
+  border: 1.5px solid rgb(172 251 10 / 60%); border-radius: 999px; padding: .9rem 1rem;
+  background: transparent; color: var(--lima); font: inherit; font-weight: 800; cursor: pointer;
+}
+.card-botao.principal {
+  border: 0; background: #ACFB0A; color: #10130a;
+  box-shadow: 0 .5rem 1.75rem rgb(172 251 10 / 35%);
+}
+.card-botao:disabled { opacity: .55; cursor: wait; }
+.card-status { margin: 0; color: var(--secundario); font-size: .85rem; }
+.card-status:empty { display: none; }
+.card-passos {
+  display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none;
+  counter-reset: passo; color: var(--secundario); font-size: .85rem;
+}
+.card-passos li { counter-increment: passo; display: flex; gap: .6rem; align-items: baseline; }
+.card-passos li::before {
+  content: counter(passo); color: var(--lima); font-weight: 850; font-size: 1rem;
+}
+html[data-tema="claro"] .card-botao:not(.principal) { color: #4d7c00; border-color: rgb(120 180 0 / 65%); }
+html[data-tema="claro"] .card-passos li::before { color: #4d7c00; }

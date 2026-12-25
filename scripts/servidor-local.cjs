@@ -24,6 +24,7 @@ const arquivosPublicos = new Set([
   "/tema-inicial.js",
   "/tema.js",
   "/cronometros.js",
+  "/card.js",
   "/ficha.js",
   "/metricas.js",
   "/home.js",

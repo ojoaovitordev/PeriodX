@@ -265,8 +265,45 @@ function mostrarVolumeTreino(sessao, ficha) {
       el("small", null, ex.series + (ex.series === 1 ? " série" : " séries")), barra);
     grade.append(card);
   }
-  secao.append(titulo, total, grade,
-    el("p", "volume-nota", "Volume = carga × repetições das séries concluídas."));
+  secao.append(titulo, total, grade);
+  if (typeof dadosCard === "function") {
+    const dados = dadosCard(sessao, resumo);
+    const acoes = el("div", "card-acoes");
+    const compartilhar = el("button", "card-botao principal", "Compartilhar card");
+    compartilhar.type = "button";
+    const copiar = el("button", "card-botao", "Copiar PNG sem fundo");
+    copiar.type = "button";
+    const status = el("p", "card-status");
+    status.setAttribute("role", "status");
+    const agir = async (botao, acao, mensagens) => {
+      botao.disabled = true;
+      status.textContent = "";
+      try {
+        status.textContent = mensagens[await acao(dados)] ?? "";
+      } catch (erro) {
+        if (erro?.name !== "AbortError") {
+          status.textContent = "Não deu para gerar o card agora. Tente de novo.";
+        }
+      } finally {
+        botao.disabled = false;
+      }
+    };
+    compartilhar.addEventListener("click", () => agir(compartilhar, compartilharCard,
+      { baixado: "Card baixado em PNG." }));
+    copiar.addEventListener("click", () => agir(copiar, copiarCardSemFundo,
+      { copiado: "PNG copiado. Agora cole por cima da foto no stories.",
+        baixado: "PNG sem fundo baixado." }));
+    const passos = el("ol", "card-passos");
+    for (const passo of ["Toque em Copiar PNG sem fundo",
+      "Abra o stories e escolha a foto do treino",
+      "Toque em Colar — o card entra por cima da foto"]) {
+      passos.append(el("li", null, passo));
+    }
+    acoes.append(compartilhar, copiar, status, passos);
+    secao.append(acoes);
+  }
+  secao.append(el("p", "volume-nota",
+    "Volume = carga × repetições das séries concluídas. Gasto estimado por MET 6 × 80 kg de referência × tempo em esforço e descanso."));
 }
 
 function mostrarSessaoHistorica(sessao, ficha) {

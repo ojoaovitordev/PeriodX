@@ -35,7 +35,6 @@ const arquivosPublicos = new Set([
   "/assets/logo.png",
   "/assets/Logotipo-app.png",
   "/assets/marca-horizontal.webp",
-  "/assets/marca-horizontal-claro.webp",
   "/assets/saudacao.webp",
   "/assets/icones.svg",
   "/assets/icone.png"

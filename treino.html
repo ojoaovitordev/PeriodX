@@ -142,11 +142,14 @@
 
         <dialog class="periodx-dialog" id="editor-ficha" aria-labelledby="titulo-editor">
           <form id="form-ficha">
-            <h2 id="titulo-editor">Editar ficha</h2>
+            <div class="cabecalho-editor-dialogo">
+              <h2 id="titulo-editor">Editar ficha</h2>
+              <button type="button" class="botao-icone" id="fechar-editor" aria-label="Fechar editor"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#x"></use></svg></button>
+            </div>
             <p class="treino-aviso" id="nota-editor" hidden>Você está editando a próxima sessão. O treino em andamento mantém sua composição.</p>
             <label>Nome da ficha <input id="editar-nome" required maxlength="100" autocomplete="off"></label>
             <fieldset>
-              <legend>Exercícios</legend>
+              <legend><span>Exercícios</span> <small id="contagem-editor"></small></legend>
               <datalist id="nomes-guiados"></datalist>
               <div id="editar-exercicios"></div>
               <button class="botao" id="adicionar-exercicio" type="button" aria-haspopup="dialog"><svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#plus"></use></svg> Adicionar exercício</button>

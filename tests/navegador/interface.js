@@ -62,6 +62,7 @@ async (principal) => {
   const linhas = editor.locator(".exercicio-editor");
   const segundoNome = await linhas.nth(1).getByLabel("Nome do exercício").inputValue();
   await editor.getByLabel("Nome da ficha").fill("Ficha do percurso");
+  await linhas.nth(1).locator(".menu-exercicio summary").click();
   await linhas.nth(1).getByRole("button", {name:"Subir exercício"}).press("Enter");
   await botao("Salvar ficha").click();
   await page.getByRole("tab", {name:"Treino do dia"}).click();

@@ -83,19 +83,30 @@ async (principal) => {
   await busca.fill("puxada alta pronada");
   await botao("Selecionar Puxada alta").click();
   const segunda = linhas.nth(1);
-  await segunda.getByText("Séries e repetições", { exact: true }).click();
+  exigir(await linhas.nth(0).locator(".corpo-editor").isHidden() &&
+    await segunda.locator(".corpo-editor").isVisible(),
+    "Adicionar um exercício deve recolher o anterior e abrir só o novo.");
+  exigir(await segunda.getByLabel("Quantidade de séries").innerText() === "4",
+    "Exercício adicionado à ficha deve começar com 4 séries.");
+  exigir(await segunda.getByText("Ilustração", { exact: true }).isVisible(),
+    "Exercício com ilustração disponível deve mostrar a seção Ilustração.");
   await segunda.getByRole("button", { name: "Adicionar série planejada" }).click();
   await segunda.getByLabel("Reps mínimas").fill("9");
   await segunda.getByLabel("Reps máximas").fill("12");
+  await segunda.locator(".linha-editor").click();
+  await segunda.locator(".menu-exercicio summary").click();
   await segunda.getByRole("button", { name: "Substituir exercício" }).click();
   await busca.fill("prancha frontal");
   await botao("Selecionar Prancha frontal").click();
-  await segunda.getByText("Séries e repetições", { exact: true }).click();
-  exigir(await segunda.getByLabel("Quantidade de séries").innerText() === "4" &&
+  exigir(await segunda.getByLabel("Quantidade de séries").innerText() === "5" &&
     await segunda.getByLabel("Reps mínimas").inputValue() === "9" &&
     await segunda.getByLabel("Reps máximas").inputValue() === "12",
     "A substituição deve manter a prescrição da linha.");
+  exigir(await segunda.getByText("Ilustração", { exact: true }).isHidden(),
+    "Sem ilustração disponível, a seção Ilustração deve ficar escondida.");
   await segunda.getByRole("button", { name: "Remover série planejada" }).click();
+  await segunda.locator(".linha-editor").click();
+  await segunda.locator(".menu-exercicio summary").click();
   await segunda.getByRole("button", { name: "Subir exercício" }).press("Enter");
   await botao("Salvar ficha").click();
   const salvo = await ler();
@@ -105,7 +116,7 @@ async (principal) => {
   exigir(salvo.personalizados.length === 1 && item.custom && item.grupo === "Ombros" &&
     item.equipamento === "Halter" && item.unilateral && item.id === proprio.guiaId,
     "Salvar deve gravar o personalizado e vincular seu ID à ficha.");
-  exigir(prancha.guiaId === "prancha" && prancha.series.length === 3 &&
+  exigir(prancha.guiaId === "prancha" && prancha.series.length === 4 &&
     prancha.repeticoes.min === 9 && prancha.repeticoes.max === 12 && ficha.exercicios.length === 2,
     "A ficha deve persistir ordem, vínculo e prescrição após substituir.");
   await botao("Duplicar Circuito de teste").click();
@@ -132,6 +143,7 @@ async (principal) => {
     diaEditado.treinos.find(t => t.id === diaEditado.treinoDiaId).exercicios.at(-1).guiaId === item.id,
     "Outra ficha deve reutilizar o ID do personalizado.");
   await botao("Editar ficha do dia").click();
+  await linhas.last().locator(".menu-exercicio summary").click();
   await linhas.last().getByRole("button", { name: "Remover exercício" }).click();
   await botao("Salvar ficha").click();
   const aposRemover = await ler();

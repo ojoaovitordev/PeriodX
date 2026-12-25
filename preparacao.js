@@ -158,7 +158,10 @@ function escolherExercicio(item) {
   }
   avisoEditor.textContent = "";
   biblioteca.close();
-  novo.focus();
+  const linhaFinal = novo.closest(".exercicio-editor");
+  abrirExercicio(linhaFinal);
+  linhaFinal.scrollIntoView({ block: "nearest" });
+  novo.focus({ preventScroll: true });
 }
 
 function atualizarBiblioteca() {
@@ -386,7 +389,53 @@ function moverLinha(linha, destino) {
   if (destino < 0 || destino >= linhas.length || destino === origem) return;
   if (destino < origem) linhas[destino].before(linha);
   else linhas[destino].after(linha);
-  linha.querySelector("input").focus({ preventScroll: true });
+  atualizarEditor();
+  linha.querySelector(".linha-editor").focus({ preventScroll: true });
+}
+
+// Acordeão do editor: um exercício aberto por vez. Recolhido vira linha
+// compacta (arrastar, número, nome, resumo, menu); aberto mostra os campos.
+function resumoEditor(linha) {
+  const quantidade = Number(linha.dataset.quantidade) || 4;
+  const minimo = linha.querySelector("[data-limite=min]")?.value;
+  const maximo = linha.querySelector("[data-limite=max]")?.value;
+  const reps = !minimo && !maximo ? "reps livres"
+    : (maximo && maximo !== minimo ? minimo + "–" + maximo : minimo) + " reps";
+  const dupla = linha.dataset.dupla ? "Dupla " + linha.dataset.dupla + " · " : "";
+  return dupla + contagem(quantidade, "série", "séries") + " · " + reps;
+}
+
+function atualizarEditor() {
+  [...caixaNomes.children].forEach((linha, i) => {
+    const nome = linha.querySelector("input[data-id]").value.trim() || "Novo exercício";
+    const aberta = linha.classList.contains("aberto");
+    linha.querySelector(".numero-editor").textContent = String(i + 1).padStart(2, "0");
+    linha.querySelector(".nome-editor").textContent = nome;
+    linha.querySelector(".resumo-editor").textContent = aberta ? "editando agora" : resumoEditor(linha);
+    linha.querySelector(".linha-editor").setAttribute("aria-label", (aberta ? "Recolher " : "Editar ") + nome);
+    linha.querySelector(".menu-exercicio summary")?.setAttribute("aria-label", "Opções de " + nome);
+  });
+  const total = caixaNomes.children.length;
+  document.querySelector("#contagem-editor").textContent = total ? total + " na ficha" : "";
+}
+
+function abrirExercicio(linha, abrir = true) {
+  for (const outra of caixaNomes.children) {
+    if (outra === linha) continue;
+    outra.classList.remove("aberto");
+    outra.querySelector(".corpo-editor").hidden = true;
+    outra.querySelector(".linha-editor").setAttribute("aria-expanded", "false");
+    const menu = outra.querySelector(".menu-exercicio");
+    if (menu) menu.open = false;
+  }
+  linha.classList.toggle("aberto", abrir);
+  linha.querySelector(".corpo-editor").hidden = !abrir;
+  linha.querySelector(".linha-editor").setAttribute("aria-expanded", String(abrir));
+  if (!abrir) {
+    const menu = linha.querySelector(".menu-exercicio");
+    if (menu) menu.open = false;
+  }
+  atualizarEditor();
 }
 
 function configurarArraste(alca, linha) {
@@ -412,10 +461,7 @@ function configurarArraste(alca, linha) {
 }
 
 function controlesPrescricao(linha, ex) {
-  let quantidade = ex?.series.length || 3;
-  const detalhes = document.createElement("details");
-  const resumo = document.createElement("summary");
-  resumo.textContent = "Séries e repetições";
+  let quantidade = ex?.series.length || 4;
   const campos = document.createElement("div");
   campos.className = "prescricao-editor";
   const quant = document.createElement("div");
@@ -431,6 +477,7 @@ function controlesPrescricao(linha, ex) {
     valor.value = String(quantidade);
     linha.dataset.quantidade = valor.value;
     menos.disabled = quantidade === 1;
+    if (linha.querySelector(".resumo-editor")) atualizarEditor();
   }
   mudar(0);
   quant.append(rotulo, menos, valor, mais);
@@ -447,12 +494,12 @@ function controlesPrescricao(linha, ex) {
     campo.value = ex?.repeticoes?.[chave] ?? "";
     campo.addEventListener("input", () => {
       for (const n of campos.querySelectorAll("input")) n.setCustomValidity("");
+      atualizarEditor();
     });
     label.append(titulo, campo);
     campos.append(label);
   }
-  detalhes.append(resumo, campos);
-  return detalhes;
+  return campos;
 }
 
 function adicionarCampo(ex) {
@@ -466,35 +513,76 @@ function adicionarCampo(ex) {
   input.setAttribute("list", "nomes-guiados");
   input.dataset.id = ex?.id || "";
   input.value = ex?.nome || "";
-  const controles = document.createElement("div");
-  controles.className = "controles-editor";
+  if (ex?.dupla) linha.dataset.dupla = ex.dupla;
   const mover = delta => moverLinha(linha, [...caixaNomes.children].indexOf(linha) + delta);
+  // Cabeçalho do acordeão: no recolhido aparecem arrastar e o menu de opções;
+  // no aberto, só número, nome e chevron (sem linha de controles).
+  const cabecalho = document.createElement("div");
+  cabecalho.className = "cabecalho-editor";
   const alca = document.createElement("span");
   alca.className = "alca-arraste";
   alca.append(icone("grip-vertical"));
   alca.title = "Arrastar para reordenar";
   alca.setAttribute("aria-hidden", "true");
   configurarArraste(alca, linha);
-  function controle(rotulo, simbolo, acao) {
-    const botao = botaoAcao(rotulo, "", acao);
-    botao.className = "botao-icone";
-    botao.title = rotulo;
-    botao.append(icone(simbolo));
+  const linhaBotao = document.createElement("button");
+  linhaBotao.type = "button";
+  linhaBotao.className = "linha-editor";
+  linhaBotao.setAttribute("aria-expanded", "false");
+  const numero = document.createElement("span");
+  numero.className = "numero-editor";
+  const texto = document.createElement("span");
+  texto.className = "texto-editor";
+  const nomeEditor = document.createElement("strong");
+  nomeEditor.className = "nome-editor";
+  const resumoEditorEl = document.createElement("small");
+  resumoEditorEl.className = "resumo-editor";
+  texto.append(nomeEditor, resumoEditorEl);
+  const seta = icone("chevron-down");
+  seta.classList.add("seta-editor");
+  linhaBotao.append(numero, texto, seta);
+  linhaBotao.addEventListener("click", () => abrirExercicio(linha, !linha.classList.contains("aberto")));
+  const menu = document.createElement("details");
+  menu.className = "menu-exercicio";
+  const menuBotao = document.createElement("summary");
+  menuBotao.className = "botao-icone";
+  menuBotao.title = "Opções do exercício";
+  menuBotao.append(icone("ellipsis"));
+  const painelMenu = document.createElement("div");
+  painelMenu.className = "painel-menu-exercicio";
+  function itemMenu(rotulo, simbolo, acao, classe = "") {
+    const botao = botaoAcao(rotulo, "", () => { menu.open = false; acao(); });
+    botao.className = classe;
+    botao.append(icone(simbolo), rotulo);
     return botao;
   }
-  const substituir = botaoAcao("Substituir exercício", "Substituir", () => abrirBiblioteca(linha));
+  const substituir = itemMenu("Substituir exercício", "rotate-ccw", () => abrirBiblioteca(linha));
   substituir.setAttribute("aria-haspopup", "dialog");
-  controles.append(alca, substituir, controle("Subir exercício", "arrow-up", () => mover(-1)),
-    controle("Descer exercício", "arrow-down", () => mover(1)),
-    controle("Remover exercício", "trash-2", () => {
+  painelMenu.append(substituir,
+    itemMenu("Subir exercício", "arrow-up", () => mover(-1)),
+    itemMenu("Descer exercício", "arrow-down", () => mover(1)),
+    itemMenu("Remover exercício", "trash-2", () => {
       if (caixaNomes.children.length === 1) {
         avisoEditor.textContent = "A ficha precisa de pelo menos um exercício.";
         return;
       }
       const vizinha = linha.nextElementSibling || linha.previousElementSibling;
       linha.remove();
-      vizinha.querySelector("input[data-id]").focus();
-    }));
+      atualizarEditor();
+      vizinha.querySelector(".linha-editor").focus();
+    }, "remover-exercicio"));
+  menu.append(menuBotao, painelMenu);
+  menu.addEventListener("keydown", evento => {
+    if (evento.key === "Escape" && menu.open) {
+      menu.open = false;
+      menuBotao.focus();
+      evento.stopPropagation();
+    }
+  });
+  cabecalho.append(alca, linhaBotao, menu);
+  const corpo = document.createElement("div");
+  corpo.className = "corpo-editor";
+  corpo.hidden = true;
   const detalhes = document.createElement("details");
   const resumo = document.createElement("summary");
   resumo.textContent = "Ilustração";
@@ -525,6 +613,9 @@ function adicionarCampo(ex) {
   let nomeDaImagem = normalizarNome(input.value);
   function atualizarPrevia() {
     linha.dataset.guiaId = seletorGuia.value;
+    const disponivel = Boolean(imagem || guiasPorId.get(seletorGuia.value)?.ilustracao);
+    detalhes.hidden = !disponivel;
+    if (!disponivel) detalhes.open = false;
     visual.replaceChildren(montarGuia({ nome: input.value, guiaId: seletorGuia.value, imagem }));
     if (imagem) linha.dataset.imagem = imagem;
     else delete linha.dataset.imagem;
@@ -572,11 +663,14 @@ function adicionarCampo(ex) {
     const reconhecido = guiasPorNome.get(normalizarNome(input.value));
     if (reconhecido) selecionarGuia(reconhecido.id, reconhecido.nome);
     atualizarPrevia();
+    atualizarEditor();
   });
   detalhes.append(resumo, rotuloGuia, visual, rotulo, removerImagem);
-  linha.append(input, controles, controlesPrescricao(linha, ex), detalhes);
+  corpo.append(input, controlesPrescricao(linha, ex), detalhes);
+  linha.append(cabecalho, corpo);
   caixaNomes.append(linha);
   atualizarPrevia();
+  atualizarEditor();
   return input;
 }
 
@@ -591,6 +685,8 @@ function abrirEditor(treino = null, origem = document.activeElement) {
   avisoEditor.textContent = "";
   caixaNomes.replaceChildren();
   if (plano) plano.exercicios.forEach(adicionarCampo);
+  if (caixaNomes.firstElementChild) abrirExercicio(caixaNomes.firstElementChild);
+  else atualizarEditor();
   editor.showModal();
   editarNome.focus();
 }
@@ -598,6 +694,12 @@ document.querySelector("#criar-primeira").onclick = evento => abrirEditor(null, 
 document.querySelector("#nova-ficha").addEventListener("click", evento => abrirEditor(null, evento.currentTarget));
 document.querySelector("#editar-do-dia").addEventListener("click", evento => abrirEditor(estado, evento.currentTarget));
 document.querySelector("#cancelar-edicao").addEventListener("click", () => editor.close());
+document.querySelector("#fechar-editor").addEventListener("click", () => editor.close());
+document.addEventListener("click", evento => {
+  for (const menu of document.querySelectorAll(".menu-exercicio[open]")) {
+    if (!menu.contains(evento.target)) menu.open = false;
+  }
+});
 editor.addEventListener("close", () => {
   if (origemEditor?.isConnected) {
     origemEditor.focus();
@@ -610,6 +712,8 @@ editor.addEventListener("close", () => {
 adicionarExercicio.addEventListener("click", () => abrirBiblioteca());
 const formFicha = document.querySelector("#form-ficha");
 formFicha.addEventListener("invalid", evento => {
+  const linha = evento.target.closest(".exercicio-editor");
+  if (linha) abrirExercicio(linha);
   const grupo = evento.target.closest("details");
   if (grupo) grupo.open = true;
 }, true);
@@ -629,6 +733,8 @@ formFicha.addEventListener("submit", evento => {
   for (const campo of [editarNome, ...campos]) {
     if (!campo.value.trim()) {
       campo.value = "";
+      const linha = campo.closest(".exercicio-editor");
+      if (linha) abrirExercicio(linha);
       campo.reportValidity();
       return;
     }
@@ -645,6 +751,7 @@ formFicha.addEventListener("submit", evento => {
     if (!repeticoesValidas(repeticoes)) {
       const incorreto = !minimo.value || !Number.isSafeInteger(minimo.valueAsNumber) ? minimo : maximo;
       incorreto.setCustomValidity("Informe repetições inteiras e uma máxima maior ou igual à mínima.");
+      abrirExercicio(linha);
       incorreto.reportValidity();
       return;
     }

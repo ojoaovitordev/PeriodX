@@ -121,3 +121,34 @@ function agruparCargas(ficha, agora = new Date()) {
   }
   return exercicios;
 }
+
+// Volume de uma sessão: carga × repetições das séries concluídas registradas.
+function volumeDoExercicio(exercicio) {
+  return (exercicio?.series ?? []).reduce((total, serie) =>
+    campoValido("carga", serie.carga) && campoValido("reps", serie.reps)
+      ? total + Number(String(serie.carga).replace(",", ".")) * Number(serie.reps) : total, 0);
+}
+
+// Resumo ao finalizar: total, comparação com a sessão anterior da mesma ficha
+// e volume individual. Sem sessão anterior, não inventa comparação.
+function resumoVolume(ficha, sessao) {
+  if (!sessao) return null;
+  const historico = ficha?.historico ?? [];
+  const indice = historico.indexOf(sessao);
+  const anteriores = indice >= 0 ? historico.slice(0, indice) : historico.filter(s => s !== sessao);
+  const exercicios = sessao.exercicios.map(ex => ({
+    nome: ex.nome, series: ex.series.length, volume: volumeDoExercicio(ex)
+  }));
+  const total = exercicios.reduce((soma, ex) => soma + ex.volume, 0);
+  const maior = Math.max(0, ...exercicios.map(ex => ex.volume));
+  for (const ex of exercicios) ex.proporcao = maior ? ex.volume / maior : 0;
+  const anterior = anteriores.at(-1) ?? null;
+  const totalAnterior = anterior
+    ? anterior.exercicios.reduce((soma, ex) => soma + volumeDoExercicio(ex), 0) : null;
+  const delta = totalAnterior == null ? null : total - totalAnterior;
+  const ultimas = [...anteriores.slice(-3).map(s => ({
+    volume: s.exercicios.reduce((soma, ex) => soma + volumeDoExercicio(ex), 0), atual: false
+  })), { volume: total, atual: true }];
+  return { total, exercicios, anterior, totalAnterior, delta,
+    percentual: delta == null || !totalAnterior ? null : delta / totalAnterior * 100, ultimas };
+}

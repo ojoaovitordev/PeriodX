@@ -129,6 +129,19 @@ function volumeDoExercicio(exercicio) {
       ? total + Number(String(serie.carga).replace(",", ".")) * Number(serie.reps) : total, 0);
 }
 
+// Volume do exercício atual na sessão: só séries concluídas, com contagem.
+function volumeExercicioAtual(exercicio) {
+  const series = exercicio?.series ?? [];
+  const concluidas = series.filter(serie =>
+    serie.concluida && campoValido("carga", serie.carga) && campoValido("reps", serie.reps));
+  return {
+    volume: concluidas.reduce((total, serie) =>
+      total + Number(String(serie.carga).replace(",", ".")) * Number(serie.reps), 0),
+    concluidas: concluidas.length,
+    total: series.length
+  };
+}
+
 // Resumo ao finalizar: total, comparação com a sessão anterior da mesma ficha
 // e volume individual. Sem sessão anterior, não inventa comparação.
 function resumoVolume(ficha, sessao) {

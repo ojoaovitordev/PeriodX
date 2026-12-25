@@ -154,6 +154,9 @@ function mesclarRemoto(catalogo, remoto) {
   if (!preferencias.nomePreferido && remoto.preferencias?.dados?.nomePreferido) {
     preferencias.nomePreferido = remoto.preferencias.dados.nomePreferido;
   }
+  if (!preferencias.tema && ["claro", "escuro"].includes(remoto.preferencias?.dados?.tema)) {
+    preferencias.tema = remoto.preferencias.dados.tema;
+  }
   return {
     catalogo: {
       ...base,
@@ -229,7 +232,7 @@ let estadoSync = "local"; // local | sincronizado | aguardando | erro
 function mostrarEstadoSync() {
   const rotulos = {
     local: "Sem conta: seus dados estão só neste aparelho.",
-    sincronizado: "Sincronizado",
+    sincronizado: "Sincronização ativa — seu histórico fica salvo na conta.",
     aguardando: "Aguardando conexão — seus dados estão salvos neste aparelho.",
     erro: "Erro ao sincronizar — seus dados estão salvos neste aparelho."
   };
@@ -304,6 +307,10 @@ async function importarEDevolver(sessao) {
     if (mesclado.preferencias?.nomePreferido) {
       localStorage.setItem("periodx.nomePreferido", mesclado.preferencias.nomePreferido);
     }
+    if (["claro", "escuro"].includes(mesclado.preferencias?.tema)) {
+      localStorage.setItem("periodx.tema", mesclado.preferencias.tema);
+      if (typeof aplicarTema === "function") aplicarTema(mesclado.preferencias.tema);
+    }
   }
   localStorage.setItem(chaveImportado, sessao.user.id);
   await sincronizarAgora();
@@ -358,7 +365,7 @@ function montarTelaConta() {
       if (widgetTurnstile !== null || !window.turnstile) return;
       widgetTurnstile = window.turnstile.render(caixaTurnstile, {
         sitekey: siteKeyTurnstile,
-        theme: "dark",
+        theme: document.documentElement.dataset.tema === "claro" ? "light" : "dark",
         language: "pt-BR",
         callback: token => { tokenTurnstile = token; },
         "expired-callback": () => { tokenTurnstile = ""; },
@@ -430,6 +437,10 @@ function montarTelaConta() {
     deslogada.hidden = !!sessao;
     logada.hidden = !sessao;
     if (sessao) emailLogado.textContent = sessao.user.email;
+    // Logado nunca mostra o texto de "sem conta": sem fila pendente conhecida,
+    // o estado inicial de quem tem sessão é sincronização ativa.
+    if (!sessao) estadoSync = "local";
+    else if (estadoSync === "local") estadoSync = "sincronizado";
     mostrarEstadoSync();
   }
 

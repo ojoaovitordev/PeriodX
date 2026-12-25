@@ -59,7 +59,7 @@ test('fila de envio substitui o mesmo registro em vez de duplicar', () => {
 test('mesclar remoto junta histórico sem apagar o local nem duplicar sessão', () => {
   const local = catalogo();
   const remoto = {
-    preferencias: { dados: { nomePreferido: 'João' }, treino_dia_id: 'peito' },
+    preferencias: { dados: { nomePreferido: 'João', tema: 'claro' }, treino_dia_id: 'peito' },
     fichas: [{ id_local: 'costas', nome: 'C: Costas', etapa: 'C', descanso_apos: false, exercicios: [{ id: 'puxada', nome: 'Puxada', series: [{ carga: '', reps: '', concluida: false }] }] }],
     sessoes: [
       { id_local_ficha: 'peito', nome: 'A: Peito', fim: '2026-12-24T20:00:00.000Z', volume: 1280, tempos: {}, exercicios: [] },
@@ -68,6 +68,7 @@ test('mesclar remoto junta histórico sem apagar o local nem duplicar sessão', 
     personalizados: []
   };
   const resultado = run(`mesclarRemoto(${JSON.stringify(local)}, ${JSON.stringify(remoto)})`);
+  assert.equal(resultado.catalogo.preferencias.tema, 'claro');
   assert.equal(resultado.catalogo.treinos.length, 2);
   assert.equal(resultado.sessoesNovas, 1); // a de peito já existia local
   assert.equal(resultado.catalogo.treinos[0].historico.length, 1);

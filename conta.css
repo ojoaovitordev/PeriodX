@@ -73,3 +73,19 @@
 #conta-logada { display: grid; gap: .6rem; }
 #conta-logada[hidden] { display: none; }
 .acoes-backup-config { display: grid; gap: .6rem; }
+
+/* Conta, perfil e páginas legais no tema claro. */
+:root[data-tema="claro"] .conta-dialogo {
+  background:
+    radial-gradient(130% 55% at 85% -5%, rgb(172 251 10 / 22%), transparent 55%),
+    radial-gradient(120% 60% at 50% 0%, #ffffff, #f2f5ee 62%);
+}
+:root[data-tema="claro"] .conta-abas { border-color: var(--borda); background: var(--campo); }
+:root[data-tema="claro"] .conta-abas button[aria-selected="true"] { background: var(--lima-marca); color: #090a0b; }
+:root[data-tema="claro"] .conta-form label { color: #39424b; }
+:root[data-tema="claro"] .conta-check input[type="checkbox"] { accent-color: #5f9400; }
+:root[data-tema="claro"] .conta-principal:disabled { background: #e3e8de; color: #8a939c; }
+:root[data-tema="claro"] .conta-assinatura { color: rgb(20 24 28 / 45%); }
+:root[data-tema="claro"] .perfil-conta { border-top-color: var(--borda); }
+:root[data-tema="claro"] .legal p,
+:root[data-tema="claro"] .legal li { color: #2b333b; }

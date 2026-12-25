@@ -230,3 +230,145 @@ input:not([type="checkbox"]):not([type="file"]), select, textarea {
 /* Marca oficial nas páginas internas: sempre o arquivo, nunca texto imitando logo. */
 .titulo-pagina { display: grid; gap: .35rem; }
 .marca-pagina { display: block; width: 7.5rem; height: auto; mix-blend-mode: lighten; }
+
+/* Menu flutuante do usuário (canto superior direito). */
+.menu-usuario-wrap { position: relative; }
+.menu-usuario {
+  position: absolute; z-index: 20; top: calc(100% + .5rem); right: 0;
+  width: min(16rem, calc(100vw - 2rem)); padding: .5rem;
+  border: 1px solid var(--borda-forte); border-radius: 1.125rem;
+  background: linear-gradient(170deg, #191d21, #0b0c0e);
+  box-shadow: 0 1.5rem 3.75rem rgb(0 0 0 / 55%);
+}
+.menu-usuario button {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  width: 100%; min-height: 3rem; padding: .65rem .75rem;
+  border: 0; border-radius: .75rem; background: transparent;
+  color: var(--texto); font-size: .9375rem; font-weight: 650; text-align: left;
+}
+.menu-usuario button small { color: var(--secundario); font-size: .8125rem; font-weight: 550; }
+.menu-usuario button:hover, .menu-usuario button:focus-visible { background: rgb(172 251 10 / 9%); }
+.menu-usuario hr { border: 0; border-top: 1px solid rgb(255 255 255 / 9%); margin: .35rem .5rem; }
+
+/* Tema claro: fundo quente, cartões brancos, grafite e lima oficial.
+   --lima escurece só para texto/ícone pequeno manter contraste;
+   preenchimentos seguem no lima #ACFB0A (--lima-marca/--acao). */
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --texto: #14181c;
+  --secundario: #55606a;
+  --desabilitado: #8a939c;
+  --fundo: #f4f6f2;
+  --fundo-secundario: #ffffff;
+  --card: #ffffff;
+  --campo: #eef1ea;
+  --borda: #dde3d8;
+  --borda-forte: #bfc9b8;
+  --lima: #5f9400;
+  --lima-marca: #acfb0a;
+  --sucesso: #4d7c00;
+  --erro: #b3261e;
+  --alerta: #9a4a00;
+  --superficie: linear-gradient(165deg, #ffffff, #fbfcf9);
+  accent-color: #5f9400;
+}
+:root[data-tema="claro"] body {
+  background:
+    radial-gradient(130% 55% at 85% -5%, rgb(172 251 10 / 22%), transparent 55%),
+    radial-gradient(120% 60% at 50% 0%, #fbfcf8, #eef1ea 62%);
+  background-attachment: fixed;
+}
+:root[data-tema="claro"] .cartao,
+:root[data-tema="claro"] .home-card,
+:root[data-tema="claro"] .treino-card {
+  border-color: var(--borda);
+  box-shadow: 0 .625rem 1.75rem rgb(20 30 10 / 7%);
+}
+:root[data-tema="claro"] .botao,
+:root[data-tema="claro"] .treino-controle { background: #ffffff; }
+:root[data-tema="claro"] .botao-primario,
+:root[data-tema="claro"] .botao-iniciar,
+:root[data-tema="claro"] #restaurar-backup,
+:root[data-tema="claro"] #form-ficha button[type="submit"] { background: var(--acao); color: #090a0b; }
+:root[data-tema="claro"] input:not([type="checkbox"]):not([type="file"]),
+:root[data-tema="claro"] select,
+:root[data-tema="claro"] textarea { border-color: var(--borda-forte); background: #ffffff; }
+:root[data-tema="claro"] .periodx-dialog {
+  border-color: var(--borda-forte);
+  background: linear-gradient(170deg, #ffffff, #f6f8f3);
+  box-shadow: 0 1.5rem 3.75rem rgb(20 30 10 / 18%);
+}
+:root[data-tema="claro"] .periodx-dialog::backdrop { background: rgb(20 24 28 / 45%); }
+:root[data-tema="claro"] .menu-inferior {
+  background: linear-gradient(170deg, rgb(255 255 255 / 94%), rgb(244 246 242 / 97%));
+  border-color: var(--borda);
+}
+:root[data-tema="claro"] .menu-inferior > [aria-current="page"] { text-shadow: none; }
+:root[data-tema="claro"] .menu-inferior > [aria-current="page"] .icone { filter: none; }
+:root[data-tema="claro"] .menu-inferior > [aria-current="page"]::before { background: var(--lima-marca); box-shadow: none; }
+:root[data-tema="claro"] .menu-usuario {
+  background: #ffffff; border-color: var(--borda);
+  box-shadow: 0 1.5rem 3.75rem rgb(20 30 10 / 16%);
+}
+:root[data-tema="claro"] .menu-usuario button:hover,
+:root[data-tema="claro"] .menu-usuario button:focus-visible { background: rgb(172 251 10 / 18%); }
+:root[data-tema="claro"] .menu-usuario hr { border-top-color: var(--borda); }
+:root[data-tema="claro"] .home-treino {
+  border-color: color-mix(in srgb, var(--lima-marca) 65%, var(--borda));
+  background: linear-gradient(115deg, color-mix(in srgb, var(--lima-marca) 12%, #ffffff), #ffffff 65%);
+  box-shadow: 0 0 .9rem rgb(172 251 10 / 18%);
+}
+:root[data-tema="claro"] .home-barra {
+  background: linear-gradient(to top, color-mix(in srgb, var(--lima-marca) 55%, #ffffff), var(--lima-marca));
+}
+/* Marca oficial branca: fundo grafite atrás, sem redesenhar a marca. */
+:root[data-tema="claro"] .cabecalho .logo img,
+:root[data-tema="claro"] .marca-pagina,
+:root[data-tema="claro"] .conta-logo,
+:root[data-tema="claro"] .marca-imersao {
+  mix-blend-mode: normal;
+  background: #0b0c0e; border-radius: .65rem; padding: .35rem .55rem;
+}
+/* Sessão, imersão e card de tempo no claro. */
+:root[data-tema="claro"] body.sessao-aberta,
+:root[data-tema="claro"] body.em-imersao {
+  background:
+    radial-gradient(130% 55% at 85% -5%, rgb(172 251 10 / 22%), transparent 55%),
+    radial-gradient(120% 60% at 50% 0%, #fbfcf8, #eef1ea 62%);
+  background-attachment: fixed;
+}
+:root[data-tema="claro"] .sessao-treino .cartao {
+  border-color: var(--borda); background: #ffffff;
+  box-shadow: 0 .625rem 1.75rem rgb(20 30 10 / 7%);
+}
+:root[data-tema="claro"] .sessao-treino .comparador { background: var(--campo); }
+:root[data-tema="claro"] .sessao-treino .tabela-series input[data-campo],
+:root[data-tema="claro"] .sessao-treino .controle-reps { background: #ffffff; }
+:root[data-tema="claro"] .sessao-treino #valor-descanso { text-shadow: none; }
+:root[data-tema="claro"] .assinatura-sessao { color: var(--secundario); }
+:root[data-tema="claro"] .balao-imersao {
+  background: linear-gradient(155deg, #ffffff, #f2f5ee 82%);
+  border-color: var(--borda);
+  box-shadow: 0 1.5rem 3.75rem rgb(20 30 10 / 14%), 0 0 2.5rem rgb(172 251 10 / 16%);
+}
+:root[data-tema="claro"] .valores-imersao label + label { border-left-color: var(--borda); }
+:root[data-tema="claro"] #imersao input:focus { background: #ffffff; }
+:root[data-tema="claro"] .ritmo {
+  color: var(--texto); background: #ffffff; border-color: var(--borda);
+  box-shadow: 0 .625rem 1.75rem rgb(20 30 10 / 7%);
+}
+:root[data-tema="claro"] .ritmo-anel { background: conic-gradient(var(--lima-marca) 0 var(--fim-0), #2f7fc4 0 var(--fim-1), #7c4dc4 0 var(--fim-2), #c46a1b 0 var(--fim-3), var(--borda) 0); }
+:root[data-tema="claro"] .ritmo-anel div,
+:root[data-tema="claro"] .ritmo-anel-centro { background: #ffffff; }
+:root[data-tema="claro"] .ritmo-painel > p:first-child,
+:root[data-tema="claro"] .ritmo-reserva,
+:root[data-tema="claro"] .ritmo-saldo { border-top-color: var(--borda); }
+:root[data-tema="claro"] .ritmo-abrir small b { color: #9a4a00; }
+:root[data-tema="claro"] .ritmo-tempos span { color: #4d7c00; background: #eef7dc; }
+:root[data-tema="claro"] .ritmo-tempos span:nth-child(2) { background: #e3f0fb; color: #1d5f96; }
+:root[data-tema="claro"] .ritmo-tempos span:nth-child(3) { background: #efe7fb; color: #5f3a99; }
+:root[data-tema="claro"] .ritmo-tempos span:last-child { background: #fbeedd; color: #9a4a00; }
+:root[data-tema="claro"] .ritmo-reserva strong { color: #5f3a99; }
+@media (hover: hover) {
+  :root[data-tema="claro"] .ritmo-abrir:hover { background: #f6f8f3; }
+}

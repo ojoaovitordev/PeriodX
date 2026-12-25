@@ -208,11 +208,73 @@ function identificarSessao(sessao, indice) {
   return sessao.nome + " · #" + (indice + 1) + " · " + data;
 }
 
+
+// Seção "Volume do treino" ao finalizar (só onde a página tem o espaço).
+function mostrarVolumeTreino(sessao, ficha) {
+  const secao = document.querySelector("#volume-treino");
+  if (!secao) return;
+  const resumo = sessao && typeof resumoVolume === "function" ? resumoVolume(ficha, sessao) : null;
+  secao.hidden = !resumo;
+  secao.replaceChildren();
+  if (!resumo) return;
+  const kg = valor => valor.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " kg";
+  const el = (tag, classe, texto) => {
+    const node = document.createElement(tag);
+    if (classe) node.className = classe;
+    if (texto != null) node.textContent = texto;
+    return node;
+  };
+  const titulo = el("h2", "volume-titulo", "Volume do treino");
+  titulo.id = "titulo-volume-treino";
+  const total = el("article", "volume-total");
+  total.append(el("small", null, "VOLUME TOTAL · HOJE"), el("strong", null, kg(resumo.total)));
+  if (resumo.delta != null) {
+    const sinal = resumo.delta > 0 ? "▲ +" : resumo.delta < 0 ? "▼ −" : "● ";
+    const pct = resumo.percentual == null ? "" :
+      " (" + (resumo.percentual > 0 ? "+" : "") +
+      resumo.percentual.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%)";
+    total.append(el("p", "volume-delta" + (resumo.delta < 0 ? " caiu" : ""),
+      sinal + kg(Math.abs(resumo.delta)) + pct + " vs. último treino da ficha"));
+    const previa = el("p", "volume-previa");
+    previa.append(el("span", null, "Total no último treino"), el("b", null, kg(resumo.totalAnterior)));
+    total.append(previa);
+  } else {
+    total.append(el("p", "volume-delta", "Primeiro treino registrado desta ficha."));
+  }
+  if (resumo.ultimas.length > 1) {
+    const barras = el("div", "volume-barras");
+    barras.setAttribute("aria-hidden", "true");
+    const maior = Math.max(...resumo.ultimas.map(u => u.volume), 1);
+    for (const item of resumo.ultimas) {
+      const coluna = el("span", item.atual ? "atual" : null);
+      coluna.style.height = Math.max(8, item.volume / maior * 100) + "%";
+      coluna.title = kg(item.volume);
+      barras.append(coluna);
+    }
+    total.append(barras);
+  }
+  const grade = el("div", "volume-grade");
+  for (const ex of resumo.exercicios) {
+    const card = el("article", "volume-card");
+    const barra = el("span", "volume-barra");
+    barra.setAttribute("aria-hidden", "true");
+    const preenchimento = el("i");
+    preenchimento.style.width = Math.round(ex.proporcao * 100) + "%";
+    barra.append(preenchimento);
+    card.append(el("h3", null, ex.nome), el("strong", null, kg(ex.volume)),
+      el("small", null, ex.series + (ex.series === 1 ? " série" : " séries")), barra);
+    grade.append(card);
+  }
+  secao.append(titulo, total, grade,
+    el("p", "volume-nota", "Volume = carga × repetições das séries concluídas."));
+}
+
 function mostrarSessaoHistorica(sessao, ficha) {
   const detalhes = document.querySelector("#detalhes-historico");
   const resumo = document.querySelector("#resumo-historico");
   const lista = detalhes.querySelector("ul");
   detalhes.hidden = !sessao;
+  mostrarVolumeTreino(sessao, ficha);
   lista.replaceChildren();
   if (!sessao) {
     resumo.textContent = "Nenhum treino finalizado neste navegador.";

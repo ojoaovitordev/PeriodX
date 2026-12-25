@@ -4,9 +4,9 @@ const { join } = require("node:path");
 const { test } = require("node:test");
 const { runInNewContext } = require("node:vm");
 
-const { consultarHistorico, agruparCargas, compararSeries, referenciaExercicio, serieEquivalente, descreverSerie } = runInNewContext(
+const { consultarHistorico, agruparCargas, compararSeries, referenciaExercicio, serieEquivalente, descreverSerie, resumoVolume } = runInNewContext(
   readFileSync(join(__dirname, "../metricas.js"), "utf8") +
-    "\n({ consultarHistorico, agruparCargas, compararSeries, referenciaExercicio, serieEquivalente, descreverSerie })"
+    "\n({ consultarHistorico, agruparCargas, compararSeries, referenciaExercicio, serieEquivalente, descreverSerie, resumoVolume })"
 );
 
 const sessao = (fim, volume, ...cargas) => ({
@@ -131,4 +131,33 @@ test("sessões empatadas usam ordem de gravação e aceitam registro legado sem 
   const ficha = { historico: [a, b] };
   assert.equal(referenciaExercicio(ficha, { ...legado, guiaId: "a" }, b).sessao, a);
   assert.equal(referenciaExercicio(ficha, legado, a), undefined);
+});
+
+test("resumo de volume soma exercícios e compara com a sessão anterior da mesma ficha", () => {
+  const ex = (nome, series) => ({ id: nome, nome, series: series.map(([carga, reps]) => ({ carga, reps })) });
+  const anterior = { fim: "2026-12-18T12:00:00Z", volume: 5230, exercicios: [ex("Supino", [["50", 10], ["50", 10]])] };
+  const hoje = { fim: "2026-12-25T12:00:00Z", volume: 0, exercicios: [
+    ex("Supino", [["55", 10], ["55", 10]]), ex("Crucifixo", [["20", 12]])
+  ] };
+  const resumo = resumoVolume({ historico: [anterior, hoje] }, hoje);
+  assert.equal(resumo.total, 1340);
+  assert.equal(resumo.totalAnterior, 1000);
+  assert.equal(resumo.delta, 340);
+  assert.equal(Math.round(resumo.percentual), 34);
+  assert.equal(resumo.exercicios[0].volume, 1100);
+  assert.equal(resumo.exercicios[0].proporcao, 1);
+  assert.equal(resumo.ultimas.length, 2);
+  assert.equal(resumo.ultimas.at(-1).atual, true);
+});
+
+test("resumo de volume sem treino anterior não inventa comparação", () => {
+  const hoje = { fim: "2026-12-25T12:00:00Z", volume: 500, exercicios: [
+    { id: "a", nome: "Remada", series: [{ carga: "50", reps: 10 }] }
+  ] };
+  const resumo = resumoVolume({ historico: [hoje] }, hoje);
+  assert.equal(resumo.total, 500);
+  assert.equal(resumo.anterior, null);
+  assert.equal(resumo.delta, null);
+  assert.equal(resumo.percentual, null);
+  assert.equal(resumoVolume({}, null), null);
 });

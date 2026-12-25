@@ -108,3 +108,16 @@ test('Turnstile: token vai em gotrue_meta_security; sem token, corpo intacto', (
   const sem = run(`comCaptcha({ email: 'a@b.c' }, '')`);
   assert.equal(sem.gotrue_meta_security, undefined);
 });
+
+test('erro de conta mostra o motivo real em português simples', () => {
+  const msg = (erro, modo) => run(`mensagemErroConta(${JSON.stringify(erro)}, ${JSON.stringify(modo)})`);
+  assert.equal(msg({ status: 422, codigo: 'weak_password', message: 'Password should be at least 8 characters.' }, 'criar'),
+    'A senha precisa ter pelo menos 8 caracteres.');
+  assert.equal(msg({ status: 422, message: 'User already registered' }, 'criar'),
+    'Já existe uma conta com esse e-mail. Tente entrar.');
+  assert.equal(msg({ status: 400, codigo: 'invalid_credentials', message: 'Invalid login credentials' }, 'entrar'),
+    'E-mail ou senha não conferem.');
+  assert.equal(msg({ status: 429, message: 'rate limit' }, 'entrar'),
+    'Muitas tentativas seguidas. Aguarde um pouco e tente de novo.');
+  assert.match(msg({ message: 'Failed to fetch' }, 'entrar'), /Sem conexão/);
+});

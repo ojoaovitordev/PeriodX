@@ -31,7 +31,7 @@ body.em-imersao { background: #000; }
     max(1rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
   gap: 1rem;
 }
-.marca-imersao { align-self: start; width: clamp(8rem, 36vw, 10rem); height: auto; }
+.marca-imersao { align-self: start; width: clamp(8rem, 36vw, 10rem); height: auto; mix-blend-mode: lighten; }
 .nucleo-imersao {
   display: grid; width: min(100%, 24rem); min-width: 0;
   gap: clamp(1.75rem, 5dvh, 3rem); text-align: center;

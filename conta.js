@@ -183,6 +183,31 @@ function salvarSessaoConta(sessao) {
   else localStorage.removeItem(chaveSessaoConta);
 }
 
+// Erro do Supabase -> motivo em português simples, sem detalhe técnico.
+function mensagemErroConta(erro, modo) {
+  const texto = String(erro?.message ?? "").toLowerCase();
+  const codigo = String(erro?.codigo ?? "").toLowerCase();
+  if (codigo === "weak_password" || /password.*(at least|short|characters|weak)/.test(texto))
+    return "A senha precisa ter pelo menos 8 caracteres.";
+  if (codigo === "user_already_exists" || codigo === "email_exists" || /already registered|already exists/.test(texto))
+    return "Já existe uma conta com esse e-mail. Tente entrar.";
+  if (codigo === "email_not_confirmed" || /email not confirmed/.test(texto))
+    return "Confirme sua conta pelo e-mail que enviamos e depois entre aqui.";
+  if (codigo === "invalid_credentials" || /invalid login credentials/.test(texto))
+    return "E-mail ou senha não conferem.";
+  if (/invalid.*email|email.*invalid|unable to validate email/.test(texto))
+    return "Confira o e-mail digitado e tente de novo.";
+  if (erro?.status === 429 || codigo.includes("rate_limit") || /rate limit|too many/.test(texto))
+    return "Muitas tentativas seguidas. Aguarde um pouco e tente de novo.";
+  if (/captcha/.test(texto))
+    return "A verificação de segurança não passou. Tente de novo.";
+  if (erro?.status === 400 && modo !== "criar")
+    return "E-mail ou senha não conferem, ou a conta ainda não foi confirmada pelo e-mail.";
+  if (!erro?.status)
+    return "Sem conexão agora. Seus dados seguem salvos neste aparelho.";
+  return "Não deu para conectar agora. Seus dados seguem salvos neste aparelho.";
+}
+
 async function chamarSupabase(caminho, { metodo = "GET", corpo, token, prefer } = {}) {
   const resposta = await fetch(PERIODX_SUPABASE.url.replace(/\/$/, "") + caminho, {
     method: metodo,
@@ -199,6 +224,7 @@ async function chamarSupabase(caminho, { metodo = "GET", corpo, token, prefer } 
   if (!resposta.ok) {
     const erro = new Error(dados?.msg ?? dados?.message ?? dados?.error_description ?? "Erro " + resposta.status);
     erro.status = resposta.status;
+    erro.codigo = dados?.error_code ?? dados?.code ?? "";
     throw erro;
   }
   return dados;
@@ -409,7 +435,7 @@ function montarTelaConta() {
     aceites.hidden = !criando;
     recuperarLinha.hidden = criando;
     senhaCampo.autocomplete = criando ? "new-password" : "current-password";
-    senhaCampo.placeholder = criando ? "Mínimo de 6 caracteres" : "••••••••";
+    senhaCampo.placeholder = criando ? "Mínimo de 8 caracteres" : "••••••••";
     enviar.textContent = criando ? "Criar conta" : "Entrar";
     atualizarBotao();
   }
@@ -474,9 +500,14 @@ function montarTelaConta() {
   formulario.addEventListener("submit", async evento => {
     evento.preventDefault();
     if (modo === "criar" && !aceitesCompletos(lerAceites())) { atualizarBotao(); return; }
-    if (!exigirTurnstile()) return;
     const email = tela.querySelector("#conta-email-campo").value.trim();
     const senha = senhaCampo.value;
+    if (modo === "criar" && senha.length < 8) {
+      avisoTela.textContent = "A senha precisa ter pelo menos 8 caracteres.";
+      senhaCampo.focus();
+      return;
+    }
+    if (!exigirTurnstile()) return;
     avisoTela.textContent = "Aguarde…";
     try {
       if (modo === "criar") {
@@ -493,9 +524,7 @@ function montarTelaConta() {
         await depoisDeEntrar(dados);
       }
     } catch (erro) {
-      avisoTela.textContent = erro.status === 400
-        ? "E-mail ou senha não conferem, ou a conta ainda não foi confirmada pelo e-mail."
-        : "Não deu para conectar agora. Seus dados seguem salvos neste aparelho.";
+      avisoTela.textContent = mensagemErroConta(erro, modo);
     } finally {
       resetarTurnstile(); // token é de uso único
     }

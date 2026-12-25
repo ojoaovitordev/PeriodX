@@ -321,13 +321,14 @@ input:not([type="checkbox"]):not([type="file"]), select, textarea {
 :root[data-tema="claro"] .home-barra {
   background: linear-gradient(to top, color-mix(in srgb, var(--lima-marca) 55%, #ffffff), var(--lima-marca));
 }
-/* Marca oficial branca: fundo grafite atrás, sem redesenhar a marca. */
+/* Marca no tema claro: versão derivada do arquivo oficial (letras grafite,
+   X lima, fundo transparente), mesmo tamanho do tema escuro, sem fundo. */
 :root[data-tema="claro"] .cabecalho .logo img,
 :root[data-tema="claro"] .marca-pagina,
 :root[data-tema="claro"] .conta-logo,
 :root[data-tema="claro"] .marca-imersao {
+  content: url("assets/marca-horizontal-claro.webp");
   mix-blend-mode: normal;
-  background: #0b0c0e; border-radius: .65rem; padding: .35rem .55rem;
 }
 /* Sessão, imersão e card de tempo no claro. */
 :root[data-tema="claro"] body.sessao-aberta,

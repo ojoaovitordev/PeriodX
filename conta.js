@@ -154,6 +154,9 @@ function mesclarRemoto(catalogo, remoto) {
   if (!preferencias.nomePreferido && remoto.preferencias?.dados?.nomePreferido) {
     preferencias.nomePreferido = remoto.preferencias.dados.nomePreferido;
   }
+  if (!preferencias.tema && ["claro", "escuro"].includes(remoto.preferencias?.dados?.tema)) {
+    preferencias.tema = remoto.preferencias.dados.tema;
+  }
   return {
     catalogo: {
       ...base,
@@ -304,6 +307,10 @@ async function importarEDevolver(sessao) {
     if (mesclado.preferencias?.nomePreferido) {
       localStorage.setItem("periodx.nomePreferido", mesclado.preferencias.nomePreferido);
     }
+    if (["claro", "escuro"].includes(mesclado.preferencias?.tema)) {
+      localStorage.setItem("periodx.tema", mesclado.preferencias.tema);
+      if (typeof aplicarTema === "function") aplicarTema(mesclado.preferencias.tema);
+    }
   }
   localStorage.setItem(chaveImportado, sessao.user.id);
   await sincronizarAgora();
@@ -358,7 +365,7 @@ function montarTelaConta() {
       if (widgetTurnstile !== null || !window.turnstile) return;
       widgetTurnstile = window.turnstile.render(caixaTurnstile, {
         sitekey: siteKeyTurnstile,
-        theme: "dark",
+        theme: document.documentElement.dataset.tema === "claro" ? "light" : "dark",
         language: "pt-BR",
         callback: token => { tokenTurnstile = token; },
         "expired-callback": () => { tokenTurnstile = ""; },

@@ -285,12 +285,65 @@
   });
   window.addEventListener("periodx:catalogo-restaurado", atualizarHome);
   const dialogoPerfil = porId("perfil");
-  porId("abrir-perfil").addEventListener("click", () => {
+  function abrirPerfil(secao) {
     let nome = "";
     try { nome = lerCatalogo()?.preferencias?.nomePreferido ?? ""; } catch { /* mantém o reserva abaixo */ }
     porId("nome-preferido").value = nome || localStorage.getItem("periodx.nomePreferido") || "";
     dialogoPerfil.showModal();
+    if (secao) porId(secao).scrollIntoView();
+    else dialogoPerfil.scrollTop = 0;
+  }
+  // Menu flutuante do usuário: Perfil/Login, Backup, Tema e Configurações.
+  const botaoUsuario = porId("abrir-perfil");
+  const menuUsuario = porId("menu-usuario");
+  function atualizarMenuUsuario() {
+    const sessao = typeof lerSessaoConta === "function" ? lerSessaoConta() : null;
+    let nome = "";
+    try { nome = lerCatalogo()?.preferencias?.nomePreferido ?? ""; } catch { /* usa a reserva */ }
+    nome = nome || localStorage.getItem("periodx.nomePreferido") || "";
+    porId("menu-perfil-rotulo").textContent = sessao ? "Perfil" : "Login";
+    porId("menu-perfil-nome").textContent = sessao ? nome : "";
+    porId("menu-tema-atual").textContent = temaAtual() === "claro" ? "Claro" : "Escuro";
+  }
+  function fecharMenuUsuario() {
+    menuUsuario.hidden = true;
+    botaoUsuario.setAttribute("aria-expanded", "false");
+  }
+  botaoUsuario.addEventListener("click", evento => {
+    evento.stopPropagation();
+    if (!menuUsuario.hidden) { fecharMenuUsuario(); return; }
+    atualizarMenuUsuario();
+    menuUsuario.hidden = false;
+    botaoUsuario.setAttribute("aria-expanded", "true");
   });
+  document.addEventListener("click", evento => {
+    if (!menuUsuario.hidden && !menuUsuario.contains(evento.target)) fecharMenuUsuario();
+  });
+  document.addEventListener("keydown", evento => {
+    if (evento.key === "Escape" && !menuUsuario.hidden) {
+      fecharMenuUsuario();
+      botaoUsuario.focus();
+    }
+  });
+  porId("menu-perfil").addEventListener("click", () => {
+    fecharMenuUsuario();
+    const sessao = typeof lerSessaoConta === "function" ? lerSessaoConta() : null;
+    if (sessao) abrirPerfil();
+    else porId("abrir-conta").click();
+  });
+  porId("menu-backup").addEventListener("click", () => {
+    fecharMenuUsuario();
+    abrirPerfil("backup-local");
+  });
+  porId("menu-configuracoes").addEventListener("click", () => {
+    fecharMenuUsuario();
+    abrirPerfil();
+  });
+  porId("menu-tema").addEventListener("click", () => {
+    alternarTema();
+    atualizarMenuUsuario();
+  });
+  window.addEventListener("periodx:tema", atualizarMenuUsuario);
   // Cancelar e o X fecham sem salvar o nome digitado.
   const fecharPerfilSemSalvar = () => {
     sessionStorage.setItem("periodx.nomePreferidoAdiado", "1");

@@ -60,6 +60,17 @@ test("a imersão é opcional e só aceita os três modos da sessão", () => {
   }
 });
 
+test("o tema é opcional e só aceita claro ou escuro", () => {
+  const preferencias = { modo: "manual", duracaoMs: 90000 };
+  assert.ok(validarPreferencias(preferencias));
+  for (const tema of ["claro", "escuro"]) {
+    assert.ok(validarPreferencias({ ...preferencias, tema }));
+  }
+  for (const tema of [true, null, "automatico", {}]) {
+    assert.equal(validarPreferencias({ ...preferencias, tema }), false);
+  }
+});
+
 test("primeira série começa no clique e a conclusão congela o acumulado", () => {
   const aberta = criarCronometros(1000);
   assert.equal(aberta.fase, "aguardando");

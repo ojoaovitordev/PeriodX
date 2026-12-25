@@ -4,9 +4,9 @@ const { join } = require("node:path");
 const { test } = require("node:test");
 const { runInNewContext } = require("node:vm");
 
-const { consultarHistorico, agruparCargas, compararSeries, referenciaExercicio, serieEquivalente, descreverSerie, resumoVolume } = runInNewContext(
+const { consultarHistorico, agruparCargas, compararSeries, referenciaExercicio, serieEquivalente, descreverSerie, resumoVolume, volumeExercicioAtual } = runInNewContext(
   readFileSync(join(__dirname, "../metricas.js"), "utf8") +
-    "\n({ consultarHistorico, agruparCargas, compararSeries, referenciaExercicio, serieEquivalente, descreverSerie, resumoVolume })"
+    "\n({ consultarHistorico, agruparCargas, compararSeries, referenciaExercicio, serieEquivalente, descreverSerie, resumoVolume, volumeExercicioAtual })"
 );
 
 const sessao = (fim, volume, ...cargas) => ({
@@ -160,4 +160,17 @@ test("resumo de volume sem treino anterior não inventa comparação", () => {
   assert.equal(resumo.delta, null);
   assert.equal(resumo.percentual, null);
   assert.equal(resumoVolume({}, null), null);
+});
+
+test("volume do exercício atual soma só séries concluídas e conta X de Y", () => {
+  const exercicio = { series: [
+    { carga: "34", reps: 10, concluida: true },
+    { carga: "36", reps: 9, concluida: true },
+    { carga: "38", reps: 8, concluida: false },
+    { carga: "", reps: "", concluida: false }
+  ] };
+  assert.deepEqual({ ...volumeExercicioAtual(exercicio) },
+    { volume: 664, concluidas: 2, total: 4 });
+  assert.deepEqual({ ...volumeExercicioAtual(null) },
+    { volume: 0, concluidas: 0, total: 0 });
 });

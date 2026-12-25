@@ -62,6 +62,22 @@
 .cabecalho-exercicio > .icone { width: 1.35rem; height: 1.35rem; color: var(--lima); }
 .cabecalho-exercicio h2 { font-size: 1.125rem; }
 .cabecalho-exercicio p { margin-top: .12rem; color: var(--secundario); font-size: .8125rem; }
+.volume-exercicio {
+  margin-left: auto; text-align: right; display: grid; gap: .05rem; padding: .45rem .6rem;
+  border: 1px solid rgb(172 251 10 / 35%); border-radius: .9rem; background: rgb(172 251 10 / 7%);
+}
+.volume-exercicio-rotulo {
+  color: var(--secundario); font-size: .62rem; font-weight: 750;
+  letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+}
+.volume-exercicio strong {
+  color: var(--lima); font-size: 1.28rem; letter-spacing: -.02em; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.volume-exercicio strong small { font-size: .78rem; font-weight: 750; }
+.volume-exercicio-sub { color: var(--secundario); font-size: .68rem; }
+html[data-tema="claro"] .volume-exercicio { border-color: rgb(120 180 0 / 55%); background: rgb(172 251 10 / 12%); }
+html[data-tema="claro"] .volume-exercicio strong { color: #4d7c00; }
 #guia-atual, .registro-exercicio { min-width: 0; }
 #guia-atual .guia-movimento { position: relative; margin: 0; }
 #guia-atual .guia-movimento img {

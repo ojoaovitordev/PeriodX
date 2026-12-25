@@ -363,6 +363,10 @@ function calcularTotais() {
 function atualizarVolume() {
   const { volume, quantidade } = calcularTotais();
   volumeTotal.textContent = formatoKg.format(volume);
+  const atual = volumeExercicioAtual(exercicios[indiceAtual]);
+  document.querySelector("#volume-exercicio-valor").textContent = formatoKg.format(atual.volume);
+  document.querySelector("#volume-exercicio-series").textContent =
+    `${atual.concluidas} de ${atual.total} séries`;
   botaoFinalizar.disabled = quantidade === 0;
   finalizarUltimo.disabled = quantidade === 0;
   document.querySelector("#aviso-finalizar").hidden = finalizarUltimo.hidden || quantidade > 0;

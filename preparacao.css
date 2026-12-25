@@ -109,30 +109,89 @@
 #preparacao .guia-movimento figcaption { margin-block: .75rem .25rem; color: var(--secundario); font-size: .875rem; }
 #form-ficha, #editar-exercicios, #form-ficha label { display: grid; gap: .6rem; min-width: 0; }
 #form-ficha { gap: 1rem; }
+#editar-exercicios { gap: .55rem; }
+#editor-ficha { border-radius: 1.5rem; border-color: color-mix(in srgb, var(--lima-marca) 30%, var(--borda)); }
+:root[data-tema="claro"] #editor-ficha { border-color: var(--borda-forte); }
+.cabecalho-editor-dialogo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.cabecalho-editor-dialogo h2 { font-size: 1.35rem; font-weight: 850; letter-spacing: -.02em; }
+.cabecalho-editor-dialogo .botao-icone { color: var(--secundario); }
 #form-ficha label { color: var(--secundario); font-size: .875rem; gap: .3rem; }
-#form-ficha :is(input, select) { min-height: 2.75rem; width: 100%; min-width: 0; }
+#form-ficha :is(input, select) { min-height: 2.9rem; width: 100%; min-width: 0; border-radius: .85rem; }
 #form-ficha fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-#form-ficha legend { font-weight: 650; margin-bottom: .5rem; }
-.exercicio-editor {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; min-width: 0;
-  background: var(--card); border: 1px solid var(--borda); border-radius: var(--raio-campo); padding: .625rem;
+#form-ficha legend {
+  display: flex; justify-content: space-between; align-items: baseline; width: 100%;
+  font-weight: 750; margin-bottom: .5rem;
 }
-.controles-editor { justify-content: end; gap: .2rem; }
-.controles-editor .alca-arraste { margin-inline-end: auto; }
+#form-ficha legend small { color: var(--secundario); font-weight: 550; font-size: .8125rem; }
+.exercicio-editor {
+  position: relative; min-width: 0;
+  background: var(--card); border: 1px solid var(--borda); border-radius: 1.1rem;
+  transition: border-color 200ms ease;
+}
+.exercicio-editor.aberto {
+  border-color: color-mix(in srgb, var(--lima-marca) 55%, transparent);
+  box-shadow: 0 0 1.2rem rgb(172 251 10 / 14%);
+}
+.cabecalho-editor { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+.exercicio-editor.aberto .cabecalho-editor { grid-template-columns: minmax(0, 1fr); }
+.exercicio-editor.aberto :is(.alca-arraste, .menu-exercicio) { display: none; }
 .alca-arraste {
-  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; touch-action: none;
+  display: grid; place-items: center; width: 2.75rem; min-height: 3.9rem; touch-action: none;
   cursor: grab; user-select: none; color: var(--secundario);
 }
-.destino-arraste { outline: 2px dashed var(--lima); }
+.alca-arraste:active { cursor: grabbing; }
+.linha-editor {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .7rem; align-items: center;
+  width: 100%; min-height: 3.9rem; padding: .65rem .85rem .65rem .25rem;
+  border: 0; background: transparent; color: var(--texto); text-align: left;
+}
+.exercicio-editor.aberto .linha-editor { padding-inline-start: .85rem; }
+.numero-editor { color: var(--lima); font-weight: 800; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.texto-editor { display: grid; gap: .1rem; min-width: 0; }
+.nome-editor { font-size: .95rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resumo-editor { color: var(--secundario); font-size: .8rem; }
+.exercicio-editor.aberto .resumo-editor { color: var(--lima); font-weight: 700; }
+.seta-editor { width: 1rem; height: 1rem; color: var(--secundario); transition: transform 200ms ease; }
+.exercicio-editor.aberto .seta-editor { transform: rotate(180deg); }
+.menu-exercicio { position: relative; }
+.menu-exercicio summary { list-style: none; color: var(--secundario); }
+.menu-exercicio summary::-webkit-details-marker { display: none; }
+.painel-menu-exercicio {
+  position: absolute; top: calc(100% - .25rem); right: .5rem; z-index: 4;
+  min-width: 12rem; padding: .25rem; border: 1px solid var(--borda-forte);
+  border-radius: .85rem; background: var(--campo); box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 35%);
+}
+.painel-menu-exercicio button {
+  display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 2.75rem;
+  padding: .5rem .65rem; border: 0; border-radius: .6rem; background: transparent;
+  color: var(--texto); font-weight: 650; text-align: left;
+}
+.painel-menu-exercicio button:hover, .painel-menu-exercicio button:focus-visible {
+  background: color-mix(in srgb, var(--lima-marca) 10%, transparent);
+}
+.painel-menu-exercicio .remover-exercicio { color: var(--erro); }
+.corpo-editor { display: grid; gap: .7rem; padding: 0 .85rem .95rem; }
+.destino-arraste { outline: 2px dashed var(--lima); outline-offset: -2px; }
 #form-ficha details { min-width: 0; }
 #form-ficha summary { padding-block: .6rem; min-height: 2.75rem; font-size: .875rem; color: var(--texto); }
 #form-ficha details > label { margin-block: .5rem; }
-.quantidade-editor { display: flex; gap: .5rem; align-items: center; grid-column: 1/-1; flex-wrap: wrap; }
-.quantidade-editor > span { margin-right: auto; font-size: .875rem; }
-.quantidade-editor > button { width: 2.75rem; }
-.prescricao-editor { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .5rem; }
-#form-ficha > .acoes-editor { display: flex; gap: .5rem; justify-content: end; }
-#adicionar-exercicio { margin-top: .75rem; }
+.quantidade-editor { display: flex; gap: .6rem; align-items: center; grid-column: 1/-1; }
+.quantidade-editor > span { margin-right: auto; color: var(--secundario); font-size: .9rem; }
+.quantidade-editor > button {
+  width: 2.6rem; height: 2.6rem; min-height: 2.6rem; padding: 0; border-radius: 50%; font-size: 1.1rem;
+}
+.quantidade-editor output { min-width: 1.4rem; text-align: center; font-size: 1.05rem; font-weight: 700; }
+.prescricao-editor { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .6rem; }
+#form-ficha > .acoes-editor { display: flex; gap: .6rem; }
+.acoes-editor .botao { flex: 1; min-height: 3rem; border-radius: 1rem; }
+.acoes-editor .botao-primario, #form-ficha .acoes-editor button[type="submit"] {
+  flex: 1.4; box-shadow: 0 .7rem 1.6rem rgb(172 251 10 / 28%);
+}
+#adicionar-exercicio {
+  width: 100%; min-height: 3rem; margin-top: .8rem;
+  border: 1.5px dashed color-mix(in srgb, var(--lima-marca) 50%, transparent);
+  border-radius: 1rem; background: transparent; color: var(--lima); font-weight: 750;
+}
 #aviso-editor { color: var(--alerta); }
 @media (hover:hover) {
   .linha-exercicio:hover, .abas-treino button[aria-selected="false"]:hover { background: var(--campo); }

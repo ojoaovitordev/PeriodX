@@ -6,7 +6,7 @@ function novoId() {
 }
 
 function criarExercicio(nome) {
-  return { id: novoId(), nome, series: Array.from({ length: 3 }, criarSerie) };
+  return { id: novoId(), nome, series: Array.from({ length: 4 }, criarSerie) };
 }
 
 

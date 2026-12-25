@@ -6,7 +6,7 @@
     "build": "node scripts/gerar-site.cjs",
     "test:tempo": "node scripts/testar-tempo.cjs",
     "dev": "node scripts/servidor-local.cjs",
-    "test": "node --test tests/armazenamento.test.cjs tests/biblioteca.test.cjs tests/cronometros.test.cjs tests/identidade.test.cjs tests/metricas.test.cjs tests/conta.test.cjs",
+    "test": "node --test tests/armazenamento.test.cjs tests/biblioteca.test.cjs tests/cronometros.test.cjs tests/identidade.test.cjs tests/metricas.test.cjs tests/conta.test.cjs tests/editor.test.cjs",
     "test:browser": "node scripts/testar-navegador.cjs"
   },
   "devDependencies": {

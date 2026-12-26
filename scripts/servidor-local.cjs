@@ -36,6 +36,7 @@ const arquivosPublicos = new Set([
   "/conta.js",
   "/guias.js",
   "/biblioteca.js",
+  "/exercicios-importados.js",
   "/treino.js",
   "/assets/logo.png",
   "/assets/Logotipo-app.png",

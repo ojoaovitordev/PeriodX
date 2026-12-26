@@ -6,7 +6,7 @@ const vm = require("node:vm");
 
 const raiz = path.resolve(__dirname, "..");
 const contexto = vm.createContext({ catalogo: {}, modelosDeTreino: require("./modelos.cjs") });
-for (const arquivo of ["ficha.js", "biblioteca.js", "guias.js"]) {
+for (const arquivo of ["ficha.js", "biblioteca.js", "exercicios-importados.js", "guias.js"]) {
   vm.runInContext(fs.readFileSync(path.join(raiz, arquivo), "utf8"), contexto);
 }
 const consultar = codigo => vm.runInContext(codigo, contexto);
@@ -27,7 +27,7 @@ test("contrato de mídia cobre todos os IDs sem inventar arquivos ausentes", () 
 });
 
 test("biblioteca oferece movimentos classificados com nome e ID únicos", () => {
-  assert.ok(guias.length >= 100 && guias.length <= 150);
+  assert.equal(guias.length, 491); // 124 originais + 367 importados únicos
   assert.equal(new Set(guias.map(g => g.id)).size, guias.length);
   assert.equal(new Set(guias.map(g => consultar("normalizarNome")(g.nome))).size, guias.length);
   assert.equal(new Set(guias.map(g => g.grupo)).size, 13);

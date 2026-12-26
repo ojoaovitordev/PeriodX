@@ -16,7 +16,8 @@ const instrucoesDeMovimento = {
 // Apenas exercícios com arte local recebem caminhos de imagem.
 function midiaDoMovimento(id, nome) {
   const descricao = instrucoesDeMovimento[id];
-  if (!descricao) return { descricao: null, diagrama: null, miniatura: null, ilustracao: null, muscular: null };
+  // Importados têm instrução em texto, sem imagem: guia sem mídia inventada.
+  if (!descricao) return { descricao: instrucoesImportadas[id] || null, diagrama: null, miniatura: null, ilustracao: null, muscular: null };
   const caminho = "assets/exercicios/" + id;
   return {
     descricao, diagrama: caminho + ".svg", miniatura: caminho + "-mini.webp",
@@ -30,7 +31,7 @@ const tipoPorEquipamento = {
   Polia: "Cabo", "Peso corporal": "Peso corporal", Outros: "Outros"
 };
 
-const guiasDeExercicio = familiasDeMovimentos.flatMap(([grupo, padrao, secundarios, variantes]) =>
+const guiasDeExercicio = [...familiasDeMovimentos, ...familiasImportadas].flatMap(([grupo, padrao, secundarios, variantes]) =>
   variantes.map(([id, nome, equipamento, unilateral = false, aliases = []]) => ({
     id, nome, grupo, secundarios, equipamento, padrao, unilateral, aliases,
     tipo: tipoPorEquipamento[equipamento], pesoCorporal: equipamento === "Peso corporal",

@@ -165,3 +165,148 @@ function resumoVolume(ficha, sessao) {
   return { total, exercicios, anterior, totalAnterior, delta,
     percentual: delta == null || !totalAnterior ? null : delta / totalAnterior * 100, ultimas };
 }
+
+// --- Aba Progressão -------------------------------------------------------
+// Grupo muscular vem da biblioteca (guiaId) ou do personalizado; sem grupo
+// conhecido, o exercício entra como "Outros" — nunca inventa classificação.
+function grupoDoExercicio(registro, grupoPorGuia) {
+  return grupoPorGuia?.get(registro.guiaId ?? registro.id) ?? "Outros";
+}
+
+// Série histórica por exercício: um ponto por sessão finalizada, em ordem.
+function evolucaoExercicios(catalogo, grupoPorGuia, agora = new Date()) {
+  const exercicios = new Map();
+  const sessoes = (catalogo?.treinos ?? [])
+    .flatMap(ficha => (ficha.historico ?? []).map(sessao => ({ ficha, sessao })))
+    .map(({ ficha, sessao }) => ({ ficha, sessao, fim: Date.parse(sessao.fim) }))
+    .filter(({ fim }) => Number.isFinite(fim) && fim <= agora)
+    .sort((a, b) => a.fim - b.fim);
+  for (const { sessao, fim } of sessoes) {
+    for (const registro of sessao.exercicios) {
+      const chave = registro.guiaId ?? registro.id;
+      if (!exercicios.has(chave)) {
+        exercicios.set(chave, { chave, nome: registro.nome,
+          grupo: grupoDoExercicio(registro, grupoPorGuia), pontos: [] });
+      }
+      const item = exercicios.get(chave);
+      item.nome = registro.nome;
+      const series = registro.series
+        .filter(s => campoValido("carga", s.carga) && campoValido("reps", s.reps))
+        .map(s => ({ carga: Number(String(s.carga).replace(",", ".")), reps: Number(s.reps) }));
+      if (!series.length) continue;
+      item.pontos.push({ fim, series,
+        cargaMaxima: Math.max(...series.map(s => s.carga)),
+        volume: series.reduce((total, s) => total + s.carga * s.reps, 0) });
+    }
+  }
+  return [...exercicios.values()].filter(item => item.pontos.length);
+}
+
+// Top 1 por grupo: maior volume acumulado; desempate por mais sessões.
+function topPorGrupo(exercicios) {
+  const porGrupo = new Map();
+  for (const item of exercicios) {
+    const volumeTotal = item.pontos.reduce((total, p) => total + p.volume, 0);
+    const atual = porGrupo.get(item.grupo);
+    if (!atual || volumeTotal > atual.volumeTotal ||
+        (volumeTotal === atual.volumeTotal && item.pontos.length > atual.item.pontos.length)) {
+      porGrupo.set(item.grupo, { item, volumeTotal });
+    }
+  }
+  return [...porGrupo.values()].map(({ item }) => item)
+    .sort((a, b) => a.grupo.localeCompare(b.grupo, "pt-BR"));
+}
+
+function recordesExercicio(item) {
+  if (!item?.pontos.length) return null;
+  let maiorCarga = 0, maiorVolume = 0, maisReps = { reps: 0, carga: 0 };
+  for (const ponto of item.pontos) {
+    maiorCarga = Math.max(maiorCarga, ponto.cargaMaxima);
+    maiorVolume = Math.max(maiorVolume, ponto.volume);
+    for (const serie of ponto.series) {
+      if (serie.reps > maisReps.reps ||
+          (serie.reps === maisReps.reps && serie.carga > maisReps.carga)) {
+        maisReps = { reps: serie.reps, carga: serie.carga };
+      }
+    }
+  }
+  const ultima = item.pontos.at(-1);
+  const anteriores = item.pontos.slice(0, -1);
+  return { maiorCarga, maiorVolume, maisReps,
+    novoPrCarga: anteriores.length > 0 &&
+      ultima.cargaMaxima > Math.max(...anteriores.map(p => p.cargaMaxima)) };
+}
+
+// Progressão dupla: bateu o topo da faixa em todas as séries da última
+// sessão, sugere subir a carga; sem faixa definida, não inventa regra.
+function sugestaoProximaCarga(item, repeticoes) {
+  const ultima = item?.pontos.at(-1);
+  if (!ultima) return null;
+  const base = ultima.cargaMaxima;
+  if (!repeticoes || !Number.isSafeInteger(repeticoes.max)) {
+    return { carga: base, subiu: false,
+      motivo: "Repita a carga e tente uma repetição a mais nas séries." };
+  }
+  const bateuTopo = ultima.series.every(s => s.reps >= repeticoes.max);
+  if (!bateuTopo) {
+    return { carga: base, subiu: false,
+      motivo: "Mantenha a carga até bater " + repeticoes.max +
+        " reps em todas as séries." };
+  }
+  const incremento = base <= 20 ? 1 : base <= 40 ? 2 : 2.5;
+  return { carga: base + incremento, subiu: true, incremento,
+    motivo: "Bateu " + repeticoes.max + " reps nas " + ultima.series.length +
+      " séries: suba a carga e volte para a faixa de " +
+      repeticoes.min + "–" + repeticoes.max + "." };
+}
+
+function volumeSemanaPorGrupo(catalogo, grupoPorGuia, agora = new Date()) {
+  const inicio = inicioDaSemana(agora).getTime();
+  const grupos = new Map();
+  for (const ficha of catalogo?.treinos ?? []) {
+    for (const sessao of ficha.historico ?? []) {
+      const fim = Date.parse(sessao.fim);
+      if (!Number.isFinite(fim) || fim < inicio || fim > agora) continue;
+      for (const registro of sessao.exercicios) {
+        const grupo = grupoDoExercicio(registro, grupoPorGuia);
+        grupos.set(grupo, (grupos.get(grupo) ?? 0) + volumeDoExercicio(registro));
+      }
+    }
+  }
+  return [...grupos.entries()].map(([grupo, volume]) => ({ grupo, volume }))
+    .filter(item => item.volume > 0)
+    .sort((a, b) => b.volume - a.volume);
+}
+
+function consistencia(catalogo, agora = new Date()) {
+  const fins = (catalogo?.treinos ?? [])
+    .flatMap(ficha => ficha.historico ?? [])
+    .map(sessao => Date.parse(sessao.fim))
+    .filter(fim => Number.isFinite(fim) && fim <= agora)
+    .sort((a, b) => a - b);
+  const semanaAtual = inicioDaSemana(agora);
+  const diasSemana = Array.from({ length: 7 }, () => false);
+  let treinosSemana = 0, treinosMes = 0;
+  const semanasComTreino = new Set();
+  for (const fim of fins) {
+    semanasComTreino.add(inicioDaSemana(new Date(fim)).getTime());
+    if (fim >= semanaAtual) {
+      treinosSemana++;
+      diasSemana[(new Date(fim).getDay() + 6) % 7] = true;
+    }
+    const data = new Date(fim);
+    if (data.getFullYear() === agora.getFullYear() && data.getMonth() === agora.getMonth()) {
+      treinosMes++;
+    }
+  }
+  // Sequência: semanas seguidas com treino até a atual (ou a anterior,
+  // se a atual ainda está vazia — a semana não acabou).
+  let cursor = new Date(semanaAtual);
+  if (!semanasComTreino.has(cursor.getTime())) cursor.setDate(cursor.getDate() - 7);
+  let sequenciaSemanas = 0;
+  while (semanasComTreino.has(cursor.getTime())) {
+    sequenciaSemanas++;
+    cursor.setDate(cursor.getDate() - 7);
+  }
+  return { treinosSemana, treinosMes, sequenciaSemanas, diasSemana, total: fins.length };
+}

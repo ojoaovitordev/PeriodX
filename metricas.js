@@ -310,3 +310,70 @@ function consistencia(catalogo, agora = new Date()) {
   }
   return { treinosSemana, treinosMes, sequenciaSemanas, diasSemana, total: fins.length };
 }
+
+// --- Periodização (mesociclo de exemplo rotulado) --------------------------
+// Sem backend de periodização ainda: o ciclo exibido é exemplo declarado.
+// A ficha de hoje e o ciclo de fichas vêm dos dados reais do usuário.
+const FASES_MESOCICLO = [
+  { nome: "Base", semanas: [1, 2], rotulo: "sem. 1–2" },
+  { nome: "Volume", semanas: [3, 4, 5], rotulo: "sem. 3–5" },
+  { nome: "Intensidade", semanas: [6, 7], rotulo: "sem. 6–7" },
+  { nome: "Deload", semanas: [8], rotulo: "sem. 8" }
+];
+
+function faseDaSemana(semana) {
+  return FASES_MESOCICLO.find(fase => fase.semanas.includes(semana)) ?? null;
+}
+
+// Volume planejado relativo por semana (% do pico): sobe no volume,
+// a carga sobe e o volume cede na intensidade, cai no deload.
+function volumePlanejadoSemanas() {
+  return [70, 80, 90, 100, 105, 95, 85, 55].map((percentual, i) => ({
+    semana: i + 1, percentual, fase: faseDaSemana(i + 1).nome
+  }));
+}
+
+// --- Comunidade: treinos reais do usuário para o feed ----------------------
+// Cada sessão finalizada vira um post com volume, evolução vs. sessão
+// anterior da mesma ficha, séries e exercícios de maior carga. NOVO PR só
+// quando algum exercício supera a maior carga das sessões anteriores.
+function feedProprio(catalogo, limite = 10, agora = new Date()) {
+  const sessoes = (catalogo?.treinos ?? [])
+    .flatMap(ficha => (ficha.historico ?? []).map(sessao => ({ ficha, sessao })))
+    .map(item => ({ ...item, fim: Date.parse(item.sessao.fim) }))
+    .filter(item => Number.isFinite(item.fim) && item.fim <= agora)
+    .sort((a, b) => a.fim - b.fim);
+
+  const maiorCargaAnterior = new Map();
+  const posts = sessoes.map(({ ficha, sessao, fim }) => {
+    const resumo = resumoVolume(ficha, sessao);
+    let novoPr = false;
+    const exercicios = sessao.exercicios.map(registro => {
+      const cargas = registro.series
+        .filter(s => campoValido("carga", s.carga) && campoValido("reps", s.reps))
+        .map(s => ({ carga: Number(String(s.carga).replace(",", ".")), reps: Number(s.reps) }));
+      const melhor = cargas.sort((a, b) => b.carga - a.carga || b.reps - a.reps)[0] ?? null;
+      const chave = registro.guiaId ?? registro.id;
+      if (melhor && maiorCargaAnterior.has(chave) &&
+          melhor.carga > maiorCargaAnterior.get(chave)) novoPr = true;
+      return { nome: registro.nome, chave, melhor, volume: volumeDoExercicio(registro) };
+    });
+    for (const ex of exercicios) {
+      if (ex.melhor) {
+        maiorCargaAnterior.set(ex.chave,
+          Math.max(maiorCargaAnterior.get(ex.chave) ?? 0, ex.melhor.carga));
+      }
+    }
+    return {
+      fichaNome: sessao.nome || ficha.nome, fim, novoPr,
+      volume: resumo?.total ?? 0,
+      percentual: resumo?.percentual ?? null,
+      series: sessao.exercicios.reduce((total, ex) => total + ex.series.length, 0),
+      duracaoMs: sessao.duracaoMs ?? null,
+      ativoMs: sessao.ativoMs ?? null, descansoMs: sessao.descansoMs ?? null,
+      exercicios: exercicios.filter(ex => ex.melhor)
+        .sort((a, b) => b.volume - a.volume).slice(0, 3)
+    };
+  });
+  return posts.reverse().slice(0, limite);
+}

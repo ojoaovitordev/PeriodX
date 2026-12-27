@@ -1,0 +1,111 @@
+/* Aba Comunidade: feed de treinos como centro, mesma pele do app. */
+.pagina-comunidade {
+  max-width: 48rem; margin: 0 auto; padding: 1rem var(--margem, 1rem) 7rem;
+  display: grid; gap: .85rem;
+}
+#comunidade-conteudo { display: grid; gap: .85rem; }
+.com-subtitulo { margin: -.4rem 0 0; color: var(--secundario); font-size: .9rem; }
+.com-cartao {
+  border: 1px solid var(--borda); border-radius: 1.25rem; background: var(--superficie);
+  box-shadow: 0 .625rem 1.75rem rgb(0 0 0 / 22%); padding: .95rem 1rem;
+}
+.com-rotulo { margin: 0; font-size: .66rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--secundario); }
+.com-selo { background: var(--lima-marca); color: #14181c; font-size: .64rem; font-weight: 850; letter-spacing: .08em; padding: .3rem .55rem; border-radius: 999px; white-space: nowrap; }
+.com-selo.exemplo { background: rgb(0 0 0 / 38%); color: #f7f8fa; border: 1px dashed rgb(255 255 255 / 75%); }
+.com-texto { margin: 0; font-size: .88rem; color: var(--secundario); line-height: 1.45; }
+.com-texto b { color: var(--texto); }
+
+/* Amigos */
+.com-amigos { display: flex; gap: .8rem; overflow-x: auto; padding-bottom: .15rem; scrollbar-width: none; }
+.com-amigos::-webkit-scrollbar { display: none; }
+.com-amigo { display: grid; justify-items: center; gap: .3rem; font-size: .72rem; font-weight: 700; color: var(--secundario); background: none; border: 0; cursor: pointer; padding: 0; min-width: 3.4rem; }
+.com-avatar {
+  width: 3.1rem; height: 3.1rem; border-radius: 50%; display: grid; place-items: center;
+  background: rgb(172 251 10 / 14%); border: 2px solid rgb(172 251 10 / 55%);
+  color: var(--lima); font-weight: 850; font-size: .85rem;
+}
+.com-amigo.convidar .com-avatar { border-style: dashed; background: transparent; font-size: 1.3rem; }
+
+/* Desafio + ranking compactos */
+.com-apoio { display: grid; gap: .55rem; }
+.com-desafio-numero { margin: .15rem 0 0; font-size: 1.7rem; font-weight: 850; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.com-desafio-numero small { font-size: .9rem; color: var(--secundario); font-weight: 700; }
+.com-trilho { height: .6rem; border-radius: 99px; background: var(--campo); overflow: hidden; }
+.com-trilho i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, rgb(172 251 10 / 55%), var(--lima-marca)); }
+.com-ranking { display: flex; justify-content: space-between; gap: .8rem; flex-wrap: wrap; align-items: center; }
+
+/* Abas do feed */
+.com-abas { display: flex; gap: .45rem; overflow-x: auto; scrollbar-width: none; }
+.com-abas::-webkit-scrollbar { display: none; }
+.com-aba {
+  white-space: nowrap; font-size: .82rem; font-weight: 700; padding: .55rem .95rem;
+  border-radius: 999px; border: 1px solid var(--borda); background: var(--campo);
+  color: var(--secundario); cursor: pointer; min-height: 2.75rem;
+}
+.com-aba.ativa { background: var(--lima-marca); color: #14181c; border-color: var(--lima-marca); }
+
+/* Post: foto do treino com o card de fim de treino sem fundo por cima,
+   só o conteúdo, sem retângulo atrás (ajuste aprovado pelo João). */
+.com-post { padding: 0; overflow: hidden; }
+.com-post-cab { display: flex; align-items: center; gap: .65rem; padding: .8rem 1rem; }
+.com-post-cab .com-avatar { width: 2.5rem; height: 2.5rem; font-size: .75rem; }
+.com-post-quem { flex: 1; min-width: 0; }
+.com-post-quem b { display: block; font-size: .92rem; }
+.com-post-quem small { color: var(--secundario); font-size: .76rem; }
+.com-foto {
+  position: relative; aspect-ratio: 4 / 3; overflow: hidden; color: #f7f8fa;
+  background:
+    radial-gradient(55% 38% at 38% 26%, rgb(255 205 160 / 50%), transparent 62%),
+    radial-gradient(90% 55% at 15% 108%, rgb(172 251 10 / 20%), transparent 60%),
+    linear-gradient(205deg, #39424a, #151a1e 58%, #090c0e);
+}
+.com-foto.v2 {
+  background:
+    radial-gradient(55% 38% at 62% 26%, rgb(255 220 185 / 48%), transparent 62%),
+    radial-gradient(90% 55% at 50% 112%, rgb(172 251 10 / 24%), transparent 58%),
+    linear-gradient(160deg, #3d464e, #171c20 60%, #090c0e);
+}
+.com-foto::before {
+  content: ""; position: absolute; inset: auto -12% 30% -12%; height: 34%;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 10%) 0 3px, transparent 3px 46px);
+  opacity: .55; transform: perspective(300px) rotateX(38deg);
+}
+.com-foto-icone {
+  position: absolute; left: 50%; bottom: 34%; transform: translateX(-50%);
+  font-size: 4.6rem; line-height: 1; opacity: .9;
+  filter: drop-shadow(0 14px 22px rgb(0 0 0 / 55%));
+}
+.com-foto .com-selo.exemplo { position: absolute; top: .7rem; right: .7rem; z-index: 2; }
+.com-card-sobreposto {
+  position: absolute; inset: auto 0 0 0; z-index: 2; padding: 2.2rem 1rem .9rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 72%) 55%);
+  text-shadow: 0 2px 14px rgb(0 0 0 / 80%);
+}
+.com-card-ficha { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .72rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
+.com-card-ficha .evolucao { color: #acfb0a; letter-spacing: 0; text-transform: none; font-size: .8rem; }
+.com-card-volume { margin: .2rem 0 0; font-size: 2.3rem; font-weight: 900; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.com-card-volume small { font-size: 1rem; font-weight: 750; opacity: .85; }
+.com-card-rotulo { font-size: .62rem; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.com-card-numeros { display: flex; gap: 1.4rem; margin-top: .55rem; }
+.com-card-numeros div b { display: block; font-size: 1.02rem; font-variant-numeric: tabular-nums; }
+.com-card-numeros div span { font-size: .62rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+.com-exercicios { display: grid; gap: .3rem; padding: .8rem 1rem 0; }
+.com-exercicios div { display: flex; justify-content: space-between; gap: .8rem; font-size: .88rem; }
+.com-exercicios span { color: var(--secundario); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.com-exercicios b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.com-legenda { padding: .7rem 1rem 0; font-size: .9rem; line-height: 1.45; }
+.com-legenda b { margin-right: .35rem; }
+.com-comentario { padding: .25rem 1rem 0; font-size: .86rem; color: var(--secundario); }
+.com-comentario b { color: var(--texto); margin-right: .35rem; }
+.com-acoes { display: flex; gap: .5rem; padding: .8rem 1rem 1rem; }
+.com-acao {
+  border: 1px solid var(--borda); background: var(--campo); color: var(--secundario);
+  border-radius: 999px; padding: .5rem .85rem; font-size: .82rem; font-weight: 750;
+  cursor: pointer; min-height: 2.75rem;
+}
+.com-acao.curtido { color: #14181c; background: var(--lima-marca); border-color: var(--lima-marca); }
+.com-vazio {
+  border: 1px dashed var(--borda); border-radius: 1.25rem; padding: 1.1rem 1rem;
+  color: var(--secundario); font-size: .92rem; line-height: 1.5; margin: 0;
+}
+.com-fim { text-align: center; color: var(--secundario); font-size: .85rem; padding: .4rem 0; }

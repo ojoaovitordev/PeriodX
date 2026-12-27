@@ -7,17 +7,19 @@
   <link rel="icon" type="image/png" sizes="96x96" href="assets/icone.png">
   <script src="tema-inicial.js"></script>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="comunidade.css">
   <title>PeriodX | Comunidade</title>
   <script src="tema.js" defer></script>
+  <script src="ficha.js" defer></script>
+  <script src="metricas.js" defer></script>
+  <script src="card.js" defer></script>
+  <script src="comunidade.js" defer></script>
 </head>
 <body>
   <main class="pagina-comunidade">
     <header class="cabecalho"><div class="titulo-pagina"><img class="marca-pagina" src="assets/marca-horizontal.webp" width="500" height="109" alt="PeriodX"><h1>Comunidade</h1></div></header>
-    <section class="cartao comunidade-aviso" aria-labelledby="estado-comunidade">
-      <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#users"/></svg>
-      <h2 id="estado-comunidade">Em desenvolvimento</h2>
-      <p>Estamos preparando um espaço para acompanhar amigos, compartilhar treinos e participar de desafios.</p>
-    </section>
+    <div id="comunidade-conteudo"></div>
+    <noscript><p class="com-vazio">Ative o JavaScript para ver o feed da comunidade.</p></noscript>
   </main>
   <nav class="menu-inferior" aria-label="Navegação principal">
     <a href="index.html">
@@ -36,10 +38,10 @@
       <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#chart-column"/></svg>
       <span>Progressão</span>
     </a>
-    <span role="link" aria-disabled="true">
+    <a href="periodizacao.html">
       <svg class="icone" aria-hidden="true" focusable="false"><use href="assets/icones.svg#calendar"/></svg>
       <span>Periodi<wbr>zação</span>
-    </span>
+    </a>
   </nav>
 </body>
 </html>

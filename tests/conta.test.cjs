@@ -178,3 +178,19 @@ test("encerramento mantém a sessão de origem e guarda só séries concluídas"
   assert.equal(resultado.exercicios[0].series[1].carga, "");
   assert.doesNotThrow(() => ambiente.validarCatalogo({ ...c, treinos: [resultado] }));
 });
+
+test("atalho anterior respeita zero, rascunhos, séries concluídas e ausência de histórico", () => {
+  const ambiente = vm.createContext({});
+  for (const arquivo of ["metricas.js", "domain/sessao.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(raiz, arquivo), "utf8"), ambiente);
+  }
+  const atual = { carga: "", reps: "", concluida: false };
+  const anterior = { carga: "0", reps: 12 };
+  const copiar = s => ({ ...ambiente.camposDaReferencia(s, anterior) });
+  assert.deepEqual(copiar(atual), { carga: "0", reps: "12" });
+  assert.deepEqual(copiar({ ...atual, carga: "15,5" }), { reps: "12" });
+  assert.deepEqual(copiar({ ...atual, concluida: true }), {});
+  assert.deepEqual({ ...ambiente.camposDaReferencia(atual, null) }, {});
+  const ex = [{ series: [atual, { ...atual, carga: "0" }, { ...anterior, concluida: true }] }];
+  assert.match(ambiente.confirmarEncerramento(ex), /1 de 3.*Pendentes: 2.*\nHá 1 série preenchida/);
+});

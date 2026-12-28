@@ -346,6 +346,8 @@ function calcularTotais() {
 
 function atualizarVolume() {
   const { volume, quantidade } = calcularTotais();
+  const total = exercicios.reduce((n, ex) => n + ex.series.length, 0);
+  document.querySelector("#andamento-series").textContent = `${quantidade}/${total} séries`;
   volumeTotal.textContent = formatoKg.format(volume);
   const atual = volumeExercicioAtual(exercicios[indiceAtual]);
   document.querySelector("#volume-exercicio-valor").textContent = formatoKg.format(atual.volume);
@@ -365,7 +367,11 @@ function acrescentarSerie(duplicar) {
     nova.reps = ultima.reps;
   }
   series.push(nova);
-  salvar();
+  if (!salvar()) {
+    series.pop();
+    return;
+  }
+  atualizarVolume();
   renderizarSeries();
   corpoSeries.lastElementChild.querySelector("input").focus();
   mensagem.textContent = `Série ${series.length} ${duplicar ? "duplicada" : "adicionada"}.`;
@@ -607,6 +613,11 @@ function selecionarSerie(indice) {
   const numero = indice + 1;
   const atual = exercicios[indiceAtual].series[indice];
   const anterior = serieEquivalente(referenciaAtual, numero);
+  const campos = camposDaReferencia(atual, anterior);
+  const copiar = document.querySelector("#usar-referencia");
+  copiar.hidden = !Object.keys(campos).length;
+  copiar.textContent = campos.carga && campos.reps ? "Usar carga e repetições anteriores"
+    : campos.carga ? "Usar carga anterior" : "Usar repetições anteriores";
   const resumo = document.querySelector("#resumo-sessao-anterior");
   document.querySelector("#titulo-hoje").textContent = "Hoje · Série " + numero;
   document.querySelector("#serie-em-foco").textContent = "Série " + numero;
@@ -704,27 +715,71 @@ botaoIniciar.addEventListener("click", () => {
   if (!imersao.visivel()) irAte(tituloSessao);
 });
 
-botaoProximo.addEventListener("click", () => {
-  if (indiceAtual >= exercicios.length - 1) return;
-
-  indiceAtual += 1;
-  estado.atual = exercicios[indiceAtual].id;
-  salvar();
-  atualizarExercicio();
-
+function irParaExercicio(indice) {
+  if (areaSessao.hidden || !exercicios[indice]) return;
+  if (indice !== indiceAtual) {
+    const anterior = estado.atual;
+    estado.atual = exercicios[indice].id;
+    if (!salvar()) {
+      estado.atual = anterior;
+      return;
+    }
+    indiceAtual = indice;
+    atualizarExercicio();
+  }
   irAte(nomeAtual);
-});
+}
 
-botaoAnterior.addEventListener("click", () => {
-  if (indiceAtual === 0) return;
+botaoProximo.addEventListener("click", () => irParaExercicio(indiceAtual + 1));
+botaoAnterior.addEventListener("click", () => irParaExercicio(indiceAtual - 1));
 
-  indiceAtual -= 1;
-  estado.atual = exercicios[indiceAtual].id;
-  salvar();
-  atualizarExercicio();
+const atalhos = document.querySelector("#atalhos-exercicios");
+document.querySelector("#fechar-atalhos").onclick = () => atalhos.close();
+document.querySelector("#escolher-exercicio").onclick = () => {
+  const opcoes = document.querySelector("#lista-atalhos");
+  const { linhas, feitas, total } = resumoDePendencias(exercicios);
+  document.querySelector("#resumo-atalhos").textContent =
+    `Séries concluídas: ${feitas} de ${total} · Pendentes: ${total - feitas}`;
+  opcoes.replaceChildren();
+  exercicios.forEach((ex, indice) => {
+    const item = document.createElement("li");
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "botao";
+    const nome = document.createElement("span");
+    nome.textContent = `${indice + 1}. ${ex.nome}`;
+    const progresso = document.createElement("span");
+    const linha = linhas[indice];
+    progresso.textContent = (linha.concluidas === linha.total ? "✓ " : "") +
+      `${linha.concluidas}/${linha.total}`;
+    botao.append(nome, progresso);
+    if (indice === indiceAtual) botao.setAttribute("aria-current", "true");
+    botao.onclick = () => {
+      atalhos.close();
+      irParaExercicio(indice);
+    };
+    item.append(botao);
+    opcoes.append(item);
+  });
+  atalhos.showModal();
+  opcoes.querySelector('[aria-current="true"]').focus();
+};
 
-  irAte(nomeAtual);
-});
+document.querySelector("#usar-referencia").onclick = () => {
+  const indice = serieAtual;
+  const serie = exercicios[indiceAtual].series[indice];
+  const campos = camposDaReferencia(serie, serieEquivalente(referenciaAtual, indice + 1));
+  if (!Object.keys(campos).length) return;
+  Object.assign(serie, campos);
+  if (!salvar()) {
+    for (const campo of Object.keys(campos)) serie[campo] = "";
+    return;
+  }
+  renderizarSeries();
+  selecionarSerie(indice);
+  corpoSeries.rows[indice].querySelector("input").focus({ preventScroll: true });
+  mensagem.textContent = "Confira os valores antes de concluir a série.";
+};
 
 function atualizarAcaoDaSessao() {
   botaoIniciar.classList.toggle("continuar", Boolean(estado.atual));
@@ -758,7 +813,7 @@ function finalizarTreino() {
     opcoesSessao.open = false;
     opcoesSessao.querySelector("summary").focus({ preventScroll: true });
   }
-  if (!window.confirm("Finalizar o treino? Apenas as séries marcadas como concluídas serão guardadas. Os campos de hoje ficarão vazios para a próxima sessão.")) return;
+  if (!window.confirm(confirmarEncerramento(exercicios))) return;
 
   const fim = Date.now();
   const proximaFicha = encerrarFicha(estado, preferenciasAtuais(), fim, crypto.randomUUID());

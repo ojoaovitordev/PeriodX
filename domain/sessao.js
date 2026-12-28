@@ -51,3 +51,33 @@ function encerrarFicha(estado, preferencias, fim, idSessao) {
   if (proximaFicha.etapa) proximaFicha.avancar = true;
   return proximaFicha;
 }
+
+// A referência já foi filtrada por ficha, ocorrência e número da série.
+function camposDaReferencia(atual, anterior) {
+  if (!anterior || atual.concluida) return {};
+  const campos = {};
+  for (const campo of ["carga", "reps"]) {
+    if (atual[campo] === "" && campoValido(campo, anterior[campo])) {
+      campos[campo] = String(anterior[campo]);
+    }
+  }
+  return campos;
+}
+
+function resumoDePendencias(exercicios) {
+  const linhas = exercicios.map(volumeExercicioAtual);
+  const total = linhas.reduce((n, linha) => n + linha.total, 0);
+  const feitas = linhas.reduce((n, linha) => n + linha.concluidas, 0);
+  const rascunhos = exercicios.reduce((n, ex) => n + ex.series.filter(
+    s => !serieConcluida(s) && (s.carga !== "" || s.reps !== "")
+  ).length, 0);
+  return { linhas, total, feitas, rascunhos };
+}
+
+function confirmarEncerramento(exercicios) {
+  const { total, feitas, rascunhos } = resumoDePendencias(exercicios);
+  const aviso = rascunhos === 1 ? "Há 1 série preenchida sem confirmação. Ela não será salva no histórico."
+    : rascunhos ? `Há ${rascunhos} séries preenchidas sem confirmação. Elas não serão salvas no histórico.`
+    : "Somente as séries concluídas entram no histórico.";
+  return `Finalizar o treino?\n\nSéries concluídas: ${feitas} de ${total}. Pendentes: ${total - feitas}.\n${aviso}\n\nOs campos serão limpos para o próximo treino.`;
+}

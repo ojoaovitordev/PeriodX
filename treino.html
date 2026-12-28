@@ -237,6 +237,19 @@
             </div>
           </dl>
 
+          <button id="escolher-exercicio" class="botao" type="button" aria-haspopup="dialog" aria-controls="atalhos-exercicios">
+            Escolher exercício
+            <span id="andamento-series"></span>
+            <svg class="icone" aria-hidden="true"><use href="assets/icones.svg#chevron-down"/></svg>
+          </button>
+          <dialog id="atalhos-exercicios" class="periodx-dialog" aria-labelledby="titulo-atalhos">
+            <div class="barra-preferencias">
+              <h2 id="titulo-atalhos">Escolher exercício</h2>
+              <button class="botao-icone" type="button" id="fechar-atalhos" aria-label="Fechar lista">✕</button>
+            </div>
+            <p id="resumo-atalhos"></p>
+            <ol id="lista-atalhos"></ol>
+          </dialog>
           <section id="ritmo"></section>
           <section class="cartao cartao-exercicio" aria-labelledby="titulo-exercicio">
             <header class="cabecalho-exercicio">
@@ -270,6 +283,7 @@
                   </summary>
                   <div id="registro-anterior"></div>
                 </details>
+                <button class="botao" type="button" id="usar-referencia" hidden></button>
                 <p id="diferenca-serie" role="status" aria-atomic="true"></p>
               </div>
               <p class="sr-only" id="aviso-series">Cargas e repetições são salvas automaticamente neste navegador.</p>

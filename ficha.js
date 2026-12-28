@@ -1,5 +1,44 @@
 // A Home e a tela de treino consultam a mesma ficha neste navegador.
-const chaveFicha = "periodx.ficha.v1";
+const chaveSessaoConta = "periodx.conta.v1";
+const chaveImportado = "periodx.contaImportado.v1";
+const chaveDonoLegado = "periodx.donoLegado.v2";
+
+function usuarioLocal() {
+  const id = JSON.parse(localStorage.getItem(chaveSessaoConta))?.user?.id;
+  return id && id === localStorage.getItem(chaveImportado) ? id : null;
+}
+
+// Mantém os bytes originais. Uma conta já vinculada na v1 continua dona
+// das chaves antigas mesmo depois de sair ou trocar de usuário.
+function perfilLocal(id) {
+  const dono = localStorage.getItem(chaveDonoLegado);
+  const sufixo = id ? (id === dono ? "" : ":conta:" + id)
+    : localStorage.getItem("periodx.visitante.v2") || (dono ? ":visitante" : "");
+  return { id, ficha: "periodx.ficha.v1" + sufixo, nome: "periodx.nomePreferido" + sufixo };
+}
+
+function abrirPerfil() {
+  if (typeof localStorage === "undefined") return { ficha: "periodx.ficha.v1", nome: "periodx.nomePreferido" };
+  try {
+    const antigo = localStorage.getItem(chaveImportado);
+    if (antigo && !localStorage.getItem("periodx.perfis.v2") && !localStorage.getItem(chaveDonoLegado)) localStorage.setItem(chaveDonoLegado, antigo);
+    return perfilLocal(usuarioLocal());
+  } catch {
+    // Não gravar sobre uma ficha de proprietário desconhecido.
+    return { bloqueado: true, ficha: "periodx.indisponivel", nome: "periodx.indisponivel.nome" };
+  }
+}
+
+const perfilAtual = abrirPerfil();
+const chaveFicha = perfilAtual.ficha;
+const chaveNomePreferido = perfilAtual.nome;
+if (typeof window !== "undefined" && window.addEventListener) {
+  const conferirPerfil = () => {
+    if (!perfilAtual.bloqueado && perfilLocal(usuarioLocal()).ficha !== chaveFicha) window.location.reload();
+  };
+  window.addEventListener("storage", conferirPerfil);
+  window.addEventListener("pageshow", conferirPerfil);
+}
 
 function criarSerie() {
   return { carga: "", reps: "", concluida: false };
@@ -87,6 +126,7 @@ function validarHistorico(historico) {
   if (!Array.isArray(historico)) throw new Error("Histórico inválido");
   for (const sessao of historico) {
     if (!sessao || !textoValido(sessao.nome) ||
+        (sessao.idSessao !== undefined && !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(sessao.idSessao)) ||
         typeof sessao.fim !== "string" || !Number.isFinite(Date.parse(sessao.fim)) ||
         !Number.isFinite(sessao.volume) || sessao.volume < 0 ||
         (sessao.tolerancia !== undefined && !toleranciaValida(sessao.tolerancia)) ||
@@ -193,6 +233,16 @@ function validarCatalogo(dados) {
   }
   if (!ids.has(dados.treinoDiaId)) throw new Error("Ficha do dia ausente");
   return dados;
+}
+
+function gravarCatalogo(dados) {
+  if (perfilAtual.bloqueado || perfilLocal(usuarioLocal()).ficha !== chaveFicha) {
+    throw new Error("Perfil alterado. Reabra a página.");
+  }
+  const versao = JSON.stringify(dados);
+  lerCatalogo(versao);
+  localStorage.setItem(chaveFicha, versao);
+  return versao;
 }
 
 function lerCatalogo(salvo = localStorage.getItem(chaveFicha)) {

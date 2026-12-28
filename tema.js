@@ -29,10 +29,10 @@ function definirTema(tema) {
     const catalogo = lerCatalogo();
     if (catalogo) {
       const preferencias = { modo: "manual", duracaoMs: descansoPadraoMs, ...catalogo.preferencias, tema: valor };
-      localStorage.setItem(chaveFicha, JSON.stringify(validarCatalogo({ ...catalogo, preferencias })));
+      gravarCatalogo({ ...catalogo, preferencias });
     }
   } catch { /* a reserva local já guardou a escolha */ }
-  if (typeof sincronizarAgora === "function") sincronizarAgora().catch(() => {});
+  if (typeof sincronizarAgora === "function") sincronizarAgora();
   return valor;
 }
 
@@ -54,6 +54,6 @@ if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", restaurarTema);
   window.addEventListener("periodx:catalogo-restaurado", restaurarTema);
   window.addEventListener("storage", evento => {
-    if (evento.key === chaveTema || evento.key === "periodx.ficha.v1") restaurarTema();
+    if (evento.key === chaveTema || (typeof chaveFicha !== "undefined" && evento.key === chaveFicha)) restaurarTema();
   });
 }

@@ -71,3 +71,27 @@ test("volume da semana por grupo e consistência sem inventar dado", () => {
   assert.equal(consistencia({ treinos: [] }, agora).total, 0);
   assert.equal(evolucaoExercicios(null, grupos, agora).length, 0);
 });
+
+test("movimento repetido soma volume uma vez por sessão e considera todas as séries", () => {
+  const linhas = [registro("supino", "Supino", [[20, 8]]),
+    { ...registro("supino", "Supino", [[25, 12]]), id: "outra" }];
+  const treino = { id: "peito", historico: [sessao("2026-12-01", linhas)] };
+  const [item] = evolucaoExercicios({ treinos: [treino] }, grupos, agora);
+  assert.equal(item.pontos.length, 1);
+  assert.equal(item.pontos[0].volume, 460);
+  assert.equal(item.pontos[0].cargaMaxima, 25);
+  assert.equal(recordesExercicio(item).novoPrCarga, false);
+  assert.equal(sugestaoProximaCarga(item, { min: 8, max: 12 }).subiu, false);
+});
+
+test("faixa usa a ficha da sessão e não mistura prescrições diferentes", () => {
+  const faixa = runInNewContext(readFileSync(join(__dirname, "../metricas.js"), "utf8") +
+    "\nfaixaDoExercicio");
+  const ex = (id, max) => ({ id, guiaId: "x", repeticoes: { min: 6, max } });
+  const alvo = { id: "b", exercicios: [ex("1", 12), ex("2", 12)] };
+  const dados = { treinos: [{ id: "a", exercicios: [ex("1", 8)] }, alvo] };
+  const item = { chave: "x", pontos: [{ fichaId: "b", ocorrencias: ["1", "2"] }] };
+  assert.equal(faixa(item, dados).max, 12);
+  alvo.exercicios[1].repeticoes.max = 10;
+  assert.equal(faixa(item, dados), null);
+});

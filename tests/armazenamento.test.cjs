@@ -21,7 +21,7 @@ function ambiente(raw = null, treino = false, falhaLeitura = false) {
     crypto: require('node:crypto').webcrypto,
     document: { querySelector: id => id === '.home-treino' ? null : node(id) },
     localStorage: {
-      getItem() { if (falhaLeitura) throw Error('acesso negado'); return salvo; },
+      getItem(k) { if (k !== "periodx.ficha.v1") return null; if (falhaLeitura) throw Error('acesso negado'); return salvo; },
       setItem(k, v) { if (quota) throw Error('quota'); salvo = v; gravações++; }
     }
   });

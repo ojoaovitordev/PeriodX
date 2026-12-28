@@ -39,6 +39,9 @@ const arquivosPublicos = new Set([
   "/backup.js",
   "/conta-config.js",
   "/conta.js",
+  "/services/sync.mjs",
+  "/domain/catalogo-conta.js",
+  "/domain/sessao.js",
   "/guias.js",
   "/biblioteca.js",
   "/exercicios-importados.js",
@@ -53,6 +56,7 @@ const arquivosPublicos = new Set([
 const tipos = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".png": "image/png",
   ".webp": "image/webp",

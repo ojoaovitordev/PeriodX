@@ -50,6 +50,10 @@ async function testar(motor, url) {
     await el("#editar-nome").fill("Sessão de teste");
     await tocar("#adicionar-exercicio");
     await page.getByRole("button", {name:"Selecionar Supino inclinado com halteres", exact:true}).tap();
+    // A reserva deste cenário é 3 × 30 s. O editor cria quatro séries por padrão.
+    assert.equal(await texto(".quantidade-editor output"), "4");
+    await page.getByRole("button", { name: "Remover série planejada", exact: true }).tap();
+    assert.equal(await texto(".quantidade-editor output"), "3");
     await page.getByRole("button", {name:"Salvar ficha", exact:true}).tap();
     await tocar("#iniciar-treino");
     assert.equal(await el("#ritmo button").getAttribute("aria-expanded"), "false");
@@ -149,6 +153,7 @@ async function testar(motor, url) {
     assert.equal((await ler()).preferencias.tolerancia.valor, 0);
     assert.deepEqual((await ler()).treinos[0].historico[0], registro);
     await page.goto(url + "/index.html");
+    if (await el("#perfil").isVisible()) await tocar("#fechar-perfil");
     await tocar("#evolucao-series summary");
     await el("#ritmo-historico .ritmo-painel").waitFor();
     assert.deepEqual(await valores("#ritmo-historico"), ["02:08","02:30","01:30","00:30"]);

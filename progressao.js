@@ -28,15 +28,6 @@
   let metrica = "carga";
   let listaAberta = false;
 
-  // Faixa de reps da ficha atual do exercício, para a progressão dupla.
-  function faixaDoExercicio(item) {
-    for (const ficha of catalogo?.treinos ?? []) {
-      const ex = ficha.exercicios.find(e => (e.guiaId ?? e.id) === item.chave);
-      if (ex?.repeticoes) return ex.repeticoes;
-    }
-    return null;
-  }
-
   function grafico(item) {
     const pontos = item.pontos.slice(-8);
     const largura = 340, altura = 150, base = 128, topo = 22;
@@ -146,7 +137,8 @@
       grande.append(document.createTextNode(numero(ultima.volume) + " "), el("small", null, "kg de volume"));
     }
     esquerda.append(grande);
-    const deltaCarga = ultima.cargaMaxima - primeira.cargaMaxima;
+    const deltaCarga = metrica === "volume" ? ultima.volume - primeira.volume :
+      ultima.cargaMaxima - primeira.cargaMaxima;
     const delta = el("p", "prog-delta");
     if (item.pontos.length > 1) {
       delta.append(el("b", null, (deltaCarga > 0 ? "▲ +" : deltaCarga < 0 ? "▼ −" : "● ") +
@@ -171,7 +163,7 @@
     cartao.append(legenda);
     frag.append(cartao);
 
-    const sugestao = sugestaoProximaCarga(item, faixaDoExercicio(item));
+    const sugestao = sugestaoProximaCarga(item, faixaDoExercicio(item, catalogo));
     if (sugestao) {
       const cartaoSug = el("article", "prog-cartao prog-sugestao");
       cartaoSug.append(el("p", "prog-rotulo", "Próximo treino · Sugestão"));

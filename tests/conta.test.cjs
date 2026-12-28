@@ -7,6 +7,7 @@ const raiz = path.resolve(__dirname, '..');
 const ctx = vm.createContext({ console });
 vm.runInContext(fs.readFileSync(path.join(raiz, 'cronometros.js'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(raiz, 'ficha.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(raiz, 'domain/catalogo-conta.js'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(raiz, 'conta.js'), 'utf8'), ctx);
 const run = code => vm.runInContext(code, ctx);
 
@@ -120,4 +121,60 @@ test('erro de conta mostra o motivo real em português simples', () => {
   assert.equal(msg({ status: 429, message: 'rate limit' }, 'entrar'),
     'Muitas tentativas seguidas. Aguarde um pouco e tente de novo.');
   assert.match(msg({ message: 'Failed to fetch' }, 'entrar'), /Sem conexão/);
+});
+
+test("sair e trocar de conta não reutiliza nome ou catálogo da conta v1", () => {
+  const dados = new Map();
+  const localStorage = { getItem: k => dados.get(k) ?? null, setItem: (k, v) => dados.set(k, v) };
+  const abrir = () => vm.runInNewContext(fs.readFileSync(path.join(raiz, "ficha.js"), "utf8") +
+    "\nperfilAtual", { localStorage });
+  const entrar = id => {
+    dados.set("periodx.conta.v1", JSON.stringify({ user: { id } }));
+    dados.set("periodx.contaImportado.v1", id);
+    return abrir();
+  };
+  const a = entrar("a");
+  assert.equal(a.ficha, "periodx.ficha.v1");
+  dados.delete("periodx.conta.v1");
+  dados.delete("periodx.contaImportado.v1");
+  const visitante = abrir();
+  const b = entrar("b");
+  for (const campo of ["nome", "ficha"]) {
+    assert.equal(new Set([a[campo], b[campo], visitante[campo]]).size, 3);
+  }
+  assert.equal(entrar("a").ficha, a.ficha);
+});
+
+test("sessão nova mantém identidade ao restaurar e a ficha não envia séries em andamento", () => {
+  const c = catalogo();
+  c.treinos[0].historico[0].idSessao = "e07894ea-f0b7-4e2e-92a0-8589cf552eb3";
+  c.treinos[0].exercicios[0].series[0].carga = "55";
+  const linhas = run(`linhasDoCatalogo(${JSON.stringify(c)}, "a")`);
+  assert.equal(linhas.fichas[0].exercicios[0].series[0].carga, "");
+  linhas.sessoes[0].fim = "2026-12-24T17:00:00-03:00";
+  const restaurado = run(`mesclarRemoto(null, ${JSON.stringify(linhas)}).catalogo`);
+  const reenvio = run(`linhasDoCatalogo(${JSON.stringify(restaurado)}, "a")`);
+  assert.equal(linhas.sessoes[0].id, reenvio.sessoes[0].id);
+  assert.equal(run(`mesclarRemoto(${JSON.stringify(c)}, ${JSON.stringify(linhas)}).sessoesNovas`), 0);
+});
+
+test("encerramento mantém a sessão de origem e guarda só séries concluídas", () => {
+  const ambiente = vm.createContext({});
+  for (const arquivo of ["cronometros.js", "ficha.js", "metricas.js", "domain/sessao.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(raiz, arquivo), "utf8"), ambiente);
+  }
+  const c = catalogo();
+  const treino = c.treinos[0];
+  treino.atual = "supino";
+  treino.cronometros = ambiente.criarCronometros(1000);
+  treino.exercicios[0].series.push({ carga: "22,5", reps: "8", concluida: true });
+  const antigo = JSON.stringify(treino);
+  const id = "e07894ea-f0b7-4e2e-92a0-8589cf552eb3";
+  const resultado = ambiente.encerrarFicha(treino, c.preferencias, 5000, id);
+  assert.equal(JSON.stringify(treino), antigo);
+  assert.equal(resultado.historico.at(-1).volume, 180);
+  assert.equal(resultado.historico.at(-1).idSessao, id);
+  assert.equal(resultado.historico.at(-1).exercicios[0].series.length, 1);
+  assert.equal(resultado.exercicios[0].series[1].carga, "");
+  assert.doesNotThrow(() => ambiente.validarCatalogo({ ...c, treinos: [resultado] }));
 });

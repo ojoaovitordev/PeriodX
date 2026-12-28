@@ -54,3 +54,17 @@ test("feed próprio vazio sem sessões finalizadas", () => {
   assert.equal(feedProprio({ treinos: [] }, 10, agora).length, 0);
   assert.equal(feedProprio(null, 10, agora).length, 0);
 });
+
+test("página que carrega ficha.js carrega cronometros.js antes", () => {
+  const { readdirSync } = require("node:fs");
+  const paginas = readdirSync(join(__dirname, "..")).filter(nome => nome.endsWith(".html"));
+  assert.ok(paginas.length > 0);
+  for (const pagina of paginas) {
+    const html = readFileSync(join(__dirname, "..", pagina), "utf8");
+    const ficha = html.indexOf('src="ficha.js"');
+    if (ficha === -1) continue;
+    const cronometros = html.indexOf('src="cronometros.js"');
+    assert.ok(cronometros !== -1 && cronometros < ficha,
+      `${pagina} precisa de cronometros.js antes de ficha.js`);
+  }
+});

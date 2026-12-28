@@ -31,4 +31,5 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npx --no-install playwright install --with-deps chromium webkit
+      - run: node scripts/testar-perfis.cjs
       - run: npm run test:tempo

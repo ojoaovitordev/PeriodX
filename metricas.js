@@ -181,7 +181,9 @@ function evolucaoExercicios(catalogo, grupoPorGuia, agora = new Date()) {
     .map(({ ficha, sessao }) => ({ ficha, sessao, fim: Date.parse(sessao.fim) }))
     .filter(({ fim }) => Number.isFinite(fim) && fim <= agora)
     .sort((a, b) => a.fim - b.fim);
-  for (const { sessao, fim } of sessoes) {
+  for (const { ficha, sessao, fim } of sessoes) {
+    // O movimento pode aparecer em várias linhas da mesma sessão.
+    const pontos = new Map();
     for (const registro of sessao.exercicios) {
       const chave = registro.guiaId ?? registro.id;
       if (!exercicios.has(chave)) {
@@ -194,9 +196,18 @@ function evolucaoExercicios(catalogo, grupoPorGuia, agora = new Date()) {
         .filter(s => campoValido("carga", s.carga) && campoValido("reps", s.reps))
         .map(s => ({ carga: Number(String(s.carga).replace(",", ".")), reps: Number(s.reps) }));
       if (!series.length) continue;
-      item.pontos.push({ fim, series,
-        cargaMaxima: Math.max(...series.map(s => s.carga)),
-        volume: series.reduce((total, s) => total + s.carga * s.reps, 0) });
+      if (!pontos.has(chave)) {
+        const ponto = { fim, fichaId: ficha.id, ocorrencias: [], series: [], cargaMaxima: 0, volume: 0 };
+        pontos.set(chave, ponto);
+        item.pontos.push(ponto);
+      }
+      const ponto = pontos.get(chave);
+      ponto.ocorrencias.push(registro.id);
+      for (const serie of series) {
+        ponto.series.push(serie);
+        ponto.cargaMaxima = Math.max(ponto.cargaMaxima, serie.carga);
+        ponto.volume += serie.carga * serie.reps;
+      }
     }
   }
   return [...exercicios.values()].filter(item => item.pontos.length);
@@ -235,6 +246,16 @@ function recordesExercicio(item) {
   return { maiorCarga, maiorVolume, maisReps,
     novoPrCarga: anteriores.length > 0 &&
       ultima.cargaMaxima > Math.max(...anteriores.map(p => p.cargaMaxima)) };
+}
+
+function faixaDoExercicio(item, catalogo) {
+  const ponto = item.pontos.at(-1);
+  const ficha = catalogo?.treinos.find(f => f.id === ponto?.fichaId);
+  const faixas = ponto?.ocorrencias.map(id => ficha?.exercicios?.find(
+    ex => ex.id === id && (ex.guiaId ?? ex.id) === item.chave
+  )?.repeticoes);
+  const faixa = faixas?.[0];
+  return faixa && faixas.every(f => f?.min === faixa.min && f.max === faixa.max) ? faixa : null;
 }
 
 // Progressão dupla: bateu o topo da faixa em todas as séries da última

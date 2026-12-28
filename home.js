@@ -247,7 +247,7 @@
     amanha.setHours(24, 0, 0, 0);
     clearTimeout(viradaDoDia);
     viradaDoDia = setTimeout(atualizarHome, amanha - agora);
-    const nomePreferido = catalogo?.preferencias?.nomePreferido?.trim() || localStorage.getItem("periodx.nomePreferido")?.trim();
+    const nomePreferido = catalogo?.preferencias?.nomePreferido?.trim() || localStorage.getItem(chaveNomePreferido)?.trim();
     porId("saudacao").innerHTML = "";
     porId("saudacao").append(nomePreferido ? `Fala, ${nomePreferido}! ` : "Fala! ");
     const punho = document.createElement("span");
@@ -288,7 +288,7 @@
   function abrirPerfil(secao) {
     let nome = "";
     try { nome = lerCatalogo()?.preferencias?.nomePreferido ?? ""; } catch { /* mantém o reserva abaixo */ }
-    porId("nome-preferido").value = nome || localStorage.getItem("periodx.nomePreferido") || "";
+    porId("nome-preferido").value = nome || localStorage.getItem(chaveNomePreferido) || "";
     dialogoPerfil.showModal();
     if (secao) porId(secao).scrollIntoView();
     else dialogoPerfil.scrollTop = 0;
@@ -300,7 +300,7 @@
     const sessao = typeof lerSessaoConta === "function" ? lerSessaoConta() : null;
     let nome = "";
     try { nome = lerCatalogo()?.preferencias?.nomePreferido ?? ""; } catch { /* usa a reserva */ }
-    nome = nome || localStorage.getItem("periodx.nomePreferido") || "";
+    nome = nome || localStorage.getItem(chaveNomePreferido) || "";
     porId("menu-perfil-rotulo").textContent = sessao ? "Perfil" : "Login";
     porId("menu-perfil-nome").textContent = sessao ? nome : "";
     porId("menu-tema-atual").textContent = temaAtual() === "claro" ? "Claro" : "Escuro";
@@ -353,21 +353,22 @@
   porId("fechar-perfil-x").addEventListener("click", fecharPerfilSemSalvar);
   porId("form-perfil").addEventListener("submit", () => {
     const nome = porId("nome-preferido").value.trim().slice(0, 40);
-    if (nome) localStorage.setItem("periodx.nomePreferido", nome);
-    else localStorage.removeItem("periodx.nomePreferido");
+    if (nome) localStorage.setItem(chaveNomePreferido, nome);
+    else localStorage.removeItem(chaveNomePreferido);
     try {
       const catalogo = lerCatalogo();
       if (catalogo) {
         const preferencias = { modo: "manual", duracaoMs: descansoPadraoMs, ...catalogo.preferencias };
         if (nome) preferencias.nomePreferido = nome; else delete preferencias.nomePreferido;
-        localStorage.setItem(chaveFicha, JSON.stringify(validarCatalogo({ ...catalogo, preferencias })));
+        gravarCatalogo({ ...catalogo, preferencias });
+        if (typeof sincronizarAgora === "function") sincronizarAgora();
       }
     } catch { /* o nome já ficou salvo localmente */ }
     atualizarHome();
   });
   atualizarHome();
   // Primeira abertura sem nome preferido: pergunta antes de qualquer outra coisa.
-  let nomeSalvo = localStorage.getItem("periodx.nomePreferido")?.trim();
+  let nomeSalvo = localStorage.getItem(chaveNomePreferido)?.trim();
   try { nomeSalvo = lerCatalogo()?.preferencias?.nomePreferido?.trim() || nomeSalvo; } catch { /* segue sem nome */ }
   if (location.hash === "#backup-local") {
     // Links antigos de backup abrem direto nas configurações, na seção certa.

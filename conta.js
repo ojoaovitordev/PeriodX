@@ -3,80 +3,6 @@
 // Com conta: grava local primeiro, fila de envio sobe quando houver rede,
 // sessão em andamento só sincroniza ao finalizar. Imagem própria fica local.
 
-const chaveSessaoConta = "periodx.conta.v1";
-const chaveFilaEnvio = "periodx.fila.v1";
-const chaveImportado = "periodx.contaImportado.v1";
-
-// ---------- lógica pura (testável sem navegador) ----------
-
-// UUID determinístico a partir de uma chave estável: importar o mesmo
-// aparelho duas vezes gera os mesmos IDs, então nada duplica no servidor.
-function uuidDeterministico(chave) {
-  let h1 = 0xdeadbeef, h2 = 0x41c6ce57, h3 = 0x9e3779b9, h4 = 0x85ebca6b;
-  for (let i = 0; i < chave.length; i++) {
-    const c = chave.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 2654435761);
-    h2 = Math.imul(h2 ^ c, 1597334677);
-    h3 = Math.imul(h3 ^ c, 3266489917);
-    h4 = Math.imul(h4 ^ c, 668265263);
-  }
-  const hex = [h1, h2, h3, h4].map(h => (h >>> 0).toString(16).padStart(8, "0")).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
-}
-
-function exerciciosSemImagem(exercicios) {
-  return (exercicios ?? []).map(({ imagem, ...resto }) => resto);
-}
-
-// Catálogo local -> linhas das tabelas, já com IDs estáveis por usuário.
-function linhasDoCatalogo(catalogo, userId, agoraIso = new Date().toISOString()) {
-  const fichas = [], sessoes = [], personalizados = [];
-  (catalogo?.treinos ?? []).forEach((ficha, ordem) => {
-    const plano = ficha.proximoPlano ?? ficha;
-    const fichaId = uuidDeterministico(`ficha:${userId}:${ficha.id}`);
-    fichas.push({
-      id: fichaId, user_id: userId, id_local: ficha.id, nome: plano.nome,
-      etapa: ficha.etapa ?? null, descanso_apos: !!ficha.descansoApos, ordem,
-      exercicios: exerciciosSemImagem(plano.exercicios), atualizado_em: agoraIso, excluido_em: null
-    });
-    for (const sessao of ficha.historico ?? []) {
-      sessoes.push({
-        id: uuidDeterministico(`sessao:${userId}:${ficha.id}:${sessao.fim}:${sessao.nome}`),
-        user_id: userId, ficha_id: fichaId, id_local_ficha: ficha.id,
-        nome: sessao.nome, fim: sessao.fim, volume: sessao.volume,
-        tempos: {
-          duracaoMs: sessao.duracaoMs, ativoMs: sessao.ativoMs, descansoMs: sessao.descansoMs,
-          pausasMs: sessao.pausasMs, ociosoMs: sessao.ociosoMs, preparacaoMs: sessao.preparacaoMs,
-          pausaManualMs: sessao.pausaManualMs, seriesPrevistas: sessao.seriesPrevistas,
-          tolerancia: sessao.tolerancia, toleranciaTotalMs: sessao.toleranciaTotalMs
-        },
-        exercicios: sessao.exercicios
-      });
-    }
-  });
-  for (const item of catalogo?.personalizados ?? []) {
-    personalizados.push({
-      id: uuidDeterministico(`personalizado:${userId}:${item.id}`),
-      user_id: userId, id_local: item.id, nome: item.nome, grupo: item.grupo,
-      equipamento: item.equipamento, unilateral: !!item.unilateral,
-      atualizado_em: agoraIso, excluido_em: null
-    });
-  }
-  const preferencias = {
-    user_id: userId, dados: catalogo?.preferencias ?? {},
-    treino_dia_id: catalogo?.treinoDiaId ?? null, atualizado_em: agoraIso
-  };
-  return { preferencias, fichas, sessoes, personalizados };
-}
-
-function resumoLocal(catalogo) {
-  const treinos = catalogo?.treinos ?? [];
-  return {
-    fichas: treinos.length,
-    sessoes: treinos.reduce((total, f) => total + (f.historico?.length ?? 0), 0)
-  };
-}
-
 // Aceites do cadastro: os três são obrigatórios para criar conta.
 const versaoDocumentos = "2026-12-24";
 function aceitesCompletos(aceites) {
@@ -95,77 +21,6 @@ function metadadosAceite(agoraIso = new Date().toISOString()) {
 // (signup, login por senha e recuperação). Sem token, corpo vai como antes.
 function comCaptcha(corpo, token) {
   return token ? { ...corpo, gotrue_meta_security: { captcha_token: token } } : corpo;
-}
-
-// Fila de envio: um item por registro; enfileirar de novo substitui o anterior.
-function enfileirar(fila, item) {
-  const chave = item.tabela + ":" + (item.linha.id ?? item.linha.user_id);
-  return [...fila.filter(i => i.chave !== chave), { ...item, chave }];
-}
-
-function itensDaSincronizacao(linhas) {
-  return [
-    { tabela: "preferencias", linha: linhas.preferencias },
-    ...linhas.fichas.map(linha => ({ tabela: "fichas", linha })),
-    ...linhas.personalizados.map(linha => ({ tabela: "personalizados", linha })),
-    ...linhas.sessoes.map(linha => ({ tabela: "sessoes", linha }))
-  ];
-}
-
-// Junta o que veio do servidor no catálogo local sem apagar nada local:
-// fichas novas entram, sessões novas entram no histórico da ficha certa.
-function mesclarRemoto(catalogo, remoto) {
-  const base = catalogo ?? { treinoDiaId: null, treinos: [] };
-  const treinos = [...(base.treinos ?? [])];
-  const porIdLocal = new Map(treinos.map(f => [f.id, f]));
-  for (const linha of remoto.fichas ?? []) {
-    if (linha.excluido_em || porIdLocal.has(linha.id_local)) continue;
-    const ficha = {
-      id: linha.id_local, nome: linha.nome, etapa: linha.etapa ?? undefined,
-      descansoApos: !!linha.descanso_apos, atual: null,
-      exercicios: linha.exercicios ?? [], historico: []
-    };
-    treinos.push(ficha);
-    porIdLocal.set(ficha.id, ficha);
-  }
-  let sessoesNovas = 0;
-  for (const linha of remoto.sessoes ?? []) {
-    const ficha = porIdLocal.get(linha.id_local_ficha);
-    if (!ficha) continue;
-    ficha.historico = ficha.historico ?? [];
-    if (ficha.historico.some(s => s.fim === linha.fim && s.nome === linha.nome)) continue;
-    ficha.historico.push({
-      nome: linha.nome, fim: linha.fim, volume: Number(linha.volume) || 0,
-      ...Object.fromEntries(Object.entries(linha.tempos ?? {}).filter(([, v]) => v !== undefined && v !== null)),
-      exercicios: linha.exercicios ?? []
-    });
-    ficha.historico.sort((a, b) => Date.parse(a.fim) - Date.parse(b.fim));
-    sessoesNovas++;
-  }
-  const personalizados = [...(base.personalizados ?? [])];
-  for (const linha of remoto.personalizados ?? []) {
-    if (linha.excluido_em || personalizados.some(p => p.id === linha.id_local)) continue;
-    personalizados.push({
-      id: linha.id_local, nome: linha.nome, grupo: linha.grupo,
-      equipamento: linha.equipamento, unilateral: !!linha.unilateral, custom: true
-    });
-  }
-  const preferencias = { ...(remoto.preferencias?.dados ?? {}), ...(base.preferencias ?? {}) };
-  if (!preferencias.nomePreferido && remoto.preferencias?.dados?.nomePreferido) {
-    preferencias.nomePreferido = remoto.preferencias.dados.nomePreferido;
-  }
-  if (!preferencias.tema && ["claro", "escuro"].includes(remoto.preferencias?.dados?.tema)) {
-    preferencias.tema = remoto.preferencias.dados.tema;
-  }
-  return {
-    catalogo: {
-      ...base,
-      treinoDiaId: base.treinoDiaId ?? remoto.preferencias?.treino_dia_id ?? treinos[0]?.id ?? null,
-      treinos, personalizados,
-      ...(Object.keys(preferencias).length ? { preferencias } : {})
-    },
-    sessoesNovas
-  };
 }
 
 // ---------- navegador: sessão, rede e telas ----------
@@ -230,7 +85,12 @@ async function chamarSupabase(caminho, { metodo = "GET", corpo, token, prefer } 
   return dados;
 }
 
-async function sessaoValida() {
+function sessaoValida() {
+  return import("./services/sync.mjs").then(({ exclusivo }) =>
+    exclusivo("periodx.auth", renovarSessao));
+}
+
+async function renovarSessao() {
   const sessao = lerSessaoConta();
   if (!sessao?.access_token) return null;
   if (sessao.expires_at && sessao.expires_at * 1000 > Date.now() + 60_000) return sessao;
@@ -238,20 +98,18 @@ async function sessaoValida() {
     const nova = await chamarSupabase("/auth/v1/token?grant_type=refresh_token", {
       metodo: "POST", corpo: { refresh_token: sessao.refresh_token }
     });
+    if (lerSessaoConta()?.refresh_token !== sessao.refresh_token) return null;
     salvarSessaoConta(nova);
     return nova;
-  } catch {
-    salvarSessaoConta(null);
+  } catch (erro) {
+    if ([400, 401].includes(erro.status) && lerSessaoConta()?.refresh_token === sessao.refresh_token) {
+      salvarSessaoConta(null);
+      window.location.reload();
+    } else {
+      estadoSync = "aguardando";
+    }
     return null;
   }
-}
-
-function lerFila() {
-  try { return JSON.parse(localStorage.getItem(chaveFilaEnvio)) ?? []; } catch { return []; }
-}
-
-function salvarFila(fila) {
-  localStorage.setItem(chaveFilaEnvio, JSON.stringify(fila));
 }
 
 let estadoSync = "local"; // local | sincronizado | aguardando | erro
@@ -265,51 +123,37 @@ function mostrarEstadoSync() {
   for (const el of document.querySelectorAll("[data-estado-sync]")) el.textContent = rotulos[estadoSync];
 }
 
-async function enviarFila() {
-  if (!contaConfigurada()) return;
-  const sessao = await sessaoValida();
-  if (!sessao) { estadoSync = "local"; mostrarEstadoSync(); return; }
-  let fila = lerFila();
-  if (!fila.length) { estadoSync = "sincronizado"; mostrarEstadoSync(); return; }
-  estadoSync = "aguardando"; mostrarEstadoSync();
-  const restantes = [];
-  for (const item of fila) {
-    try {
-      const conflito = item.tabela === "preferencias" ? "user_id" : "id";
-      await chamarSupabase(`/rest/v1/${item.tabela}?on_conflict=${conflito}`, {
-        metodo: "POST", token: sessao.access_token, corpo: [item.linha],
-        // Sessão é imutável: se já existe, ignora em vez de reescrever.
-        prefer: item.tabela === "sessoes"
-          ? "resolution=ignore-duplicates,return=minimal"
-          : "resolution=merge-duplicates,return=minimal"
-      });
-    } catch (erro) {
-      restantes.push(item);
-      estadoSync = erro.status ? "erro" : "aguardando";
-    }
-  }
-  salvarFila(restantes);
-  if (!restantes.length) estadoSync = "sincronizado";
-  mostrarEstadoSync();
-}
-
-// Enfileira o catálogo atual inteiro (upserts idempotentes) e tenta enviar.
-// Chamado ao abrir, ao voltar a rede e ao finalizar treino.
 async function sincronizarAgora() {
-  if (!contaConfigurada()) return;
-  const sessao = await sessaoValida();
-  if (!sessao) { estadoSync = "local"; mostrarEstadoSync(); return; }
-  if (localStorage.getItem(chaveImportado) !== sessao.user.id) return; // importação ainda não confirmada
-  let catalogo = null;
-  try { catalogo = lerCatalogo(); } catch { /* catálogo inválido não sobe */ }
-  if (catalogo) {
-    let fila = lerFila();
-    for (const item of itensDaSincronizacao(linhasDoCatalogo(catalogo, sessao.user.id))) {
-      fila = enfileirar(fila, item);
-    }
-    salvarFila(fila);
+  if (!contaConfigurada() || !perfilAtual.id) return;
+  try {
+    const { sincronizar } = await import("./services/sync.mjs");
+    const sessao = await sessaoValida();
+    const id = perfilAtual.id;
+    if (!sessao || sessao.user.id !== id) return;
+    estadoSync = "aguardando";
+    mostrarEstadoSync();
+    estadoSync = await sincronizar({
+      storage: localStorage, id,
+      ativo: () => usuarioLocal() === id,
+      listar: () => {
+        const catalogo = lerCatalogo();
+        return catalogo ? itensDaSincronizacao(linhasDoCatalogo(catalogo, id)) : [];
+      },
+      enviar: item => {
+        const conflito = item.tabela === "preferencias" ? "user_id" : "id";
+        return chamarSupabase(`/rest/v1/${item.tabela}?on_conflict=${conflito}`, {
+          metodo: "POST", token: sessao.access_token, corpo: [item.linha],
+          prefer: item.tabela === "sessoes"
+            ? "resolution=ignore-duplicates,return=minimal"
+            : "resolution=merge-duplicates,return=minimal"
+        });
+      }
+    });
+  } catch {
+    estadoSync = "erro";
+  } finally {
+    mostrarEstadoSync();
   }
-  await enviarFila();
 }
 
 async function buscarRemoto(sessao) {
@@ -323,31 +167,12 @@ async function buscarRemoto(sessao) {
   return { preferencias: preferencias[0] ?? null, fichas, sessoes, personalizados };
 }
 
-async function importarEDevolver(sessao) {
-  const remoto = await buscarRemoto(sessao);
-  let catalogo = null;
-  try { catalogo = lerCatalogo(); } catch { /* segue sem local */ }
-  const { catalogo: mesclado } = mesclarRemoto(catalogo, remoto);
-  if (mesclado.treinos.length) {
-    localStorage.setItem(chaveFicha, JSON.stringify(validarCatalogo(mesclado)));
-    if (mesclado.preferencias?.nomePreferido) {
-      localStorage.setItem("periodx.nomePreferido", mesclado.preferencias.nomePreferido);
-    }
-    if (["claro", "escuro"].includes(mesclado.preferencias?.tema)) {
-      localStorage.setItem("periodx.tema", mesclado.preferencias.tema);
-      if (typeof aplicarTema === "function") aplicarTema(mesclado.preferencias.tema);
-    }
-  }
-  localStorage.setItem(chaveImportado, sessao.user.id);
-  await sincronizarAgora();
-  window.dispatchEvent(new Event("periodx:catalogo-restaurado"));
-}
-
 if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", () => {
     mostrarEstadoSync();
-    sincronizarAgora().catch(() => {});
-    window.addEventListener("online", () => sincronizarAgora().catch(() => {}));
+    sincronizarAgora();
+    window.addEventListener("online", () => sincronizarAgora());
+    window.addEventListener("periodx:catalogo-restaurado", sincronizarAgora);
     montarTelaConta();
   });
 }
@@ -463,38 +288,38 @@ function montarTelaConta() {
     deslogada.hidden = !!sessao;
     logada.hidden = !sessao;
     if (sessao) emailLogado.textContent = sessao.user.email;
-    // Logado nunca mostra o texto de "sem conta": sem fila pendente conhecida,
-    // o estado inicial de quem tem sessão é sincronização ativa.
-    if (!sessao) estadoSync = "local";
-    else if (estadoSync === "local") estadoSync = "sincronizado";
+    if (!sessao && !perfilAtual.id) estadoSync = "local";
     mostrarEstadoSync();
   }
 
   async function depoisDeEntrar(sessao) {
+    // Nenhuma leitura da conta anterior é usada para montar o perfil novo.
+    const id = sessao.user.id;
+    const remoto = await buscarRemoto(sessao);
+    if (perfilAtual.bloqueado || perfilLocal(usuarioLocal()).ficha !== chaveFicha) throw new Error("Perfil mudou");
+    const destino = perfilLocal(id);
+    const anterior = localStorage.getItem(destino.ficha);
+    const local = lerCatalogo(anterior);
+    const visitante = !perfilAtual.id && lerCatalogo();
+    const importar = visitante && !local && window.confirm(
+      "Vincular os treinos locais deste aparelho a esta conta? Confirme apenas se forem seus. " +
+      "Ao cancelar, eles continuam separados no perfil visitante."
+    );
+    if (localStorage.getItem(destino.ficha) !== anterior ||
+        perfilLocal(usuarioLocal()).ficha !== chaveFicha) throw new Error("Perfil mudou");
+    const base = importar ? visitante : local;
+    const { catalogo } = mesclarRemoto(base, remoto);
+    if (catalogo.treinos.length) {
+      localStorage.setItem(destino.ficha, JSON.stringify(validarCatalogo(catalogo)));
+    }
+    if (catalogo.preferencias?.nomePreferido) {
+      localStorage.setItem(destino.nome, catalogo.preferencias.nomePreferido);
+    }
+    if (importar) localStorage.setItem("periodx.visitante.v2", ":visitante:" + crypto.randomUUID());
+    localStorage.setItem("periodx.perfis.v2", "1");
+    localStorage.setItem(chaveImportado, id);
     salvarSessaoConta(sessao);
-    tela.close();
-    await atualizar();
-    if (localStorage.getItem(chaveImportado) === sessao.user.id) {
-      await sincronizarAgora();
-      return;
-    }
-    let catalogo = null;
-    try { catalogo = lerCatalogo(); } catch { /* sem local válido */ }
-    const resumo = resumoLocal(catalogo);
-    const remoto = await buscarRemoto(sessao).catch(() => null);
-    const temRemoto = remoto && (remoto.fichas.length || remoto.sessoes.length);
-    const mensagem = temRemoto
-      ? `Sua conta já tem ${remoto.fichas.length} ficha(s) e ${remoto.sessoes.length} treino(s). ` +
-        `Neste aparelho há ${resumo.fichas} ficha(s) e ${resumo.sessoes} treino(s). Juntar os dois lados? Nada local é apagado.`
-      : `Encontramos neste aparelho ${resumo.fichas} ficha(s) e ${resumo.sessoes} treino(s) finalizado(s). ` +
-        "Enviar para a sua conta? Nada local é apagado.";
-    if (window.confirm(mensagem)) {
-      aviso.textContent = "Sincronizando…";
-      await importarEDevolver(sessao);
-      aviso.textContent = "Conta conectada e dados sincronizados.";
-    } else {
-      aviso.textContent = "Conta conectada. A importação pode ser feita depois, saindo e entrando de novo.";
-    }
+    window.location.reload();
   }
 
   formulario.addEventListener("submit", async evento => {
@@ -549,11 +374,11 @@ function montarTelaConta() {
     if (sessao) {
       await chamarSupabase("/auth/v1/logout", { metodo: "POST", token: sessao.access_token }).catch(() => {});
     }
+    if (lerSessaoConta()?.user?.id !== sessao?.user?.id) return;
     salvarSessaoConta(null);
     localStorage.removeItem(chaveImportado);
     estadoSync = "local";
-    aviso.textContent = "Você saiu. Os dados continuam neste aparelho.";
-    await atualizar();
+    window.location.reload();
   });
 
   area.querySelector("#conta-excluir").addEventListener("click", async () => {
@@ -562,17 +387,18 @@ function montarTelaConta() {
     if (!sessao) return;
     try {
       await chamarSupabase("/rest/v1/rpc/excluir_minha_conta", { metodo: "POST", token: sessao.access_token, corpo: {} });
+      if (lerSessaoConta()?.user?.id !== sessao.user.id) return;
       salvarSessaoConta(null);
       localStorage.removeItem(chaveImportado);
-      salvarFila([]);
+      localStorage.removeItem("periodx.sync.v2:" + sessao.user.id);
       estadoSync = "local";
       aviso.textContent = "Conta excluída do servidor. Os dados deste aparelho foram mantidos.";
-      await atualizar();
+      window.location.reload();
     } catch {
       aviso.textContent = "Não deu para excluir agora. Tente de novo com conexão.";
     }
   });
 
   aplicarModo("entrar");
-  atualizar().catch(() => {});
+  atualizar().catch(() => { estadoSync = "erro"; mostrarEstadoSync(); });
 }

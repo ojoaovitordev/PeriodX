@@ -117,7 +117,7 @@
         aviso.textContent = "Os dados locais mudaram em outra aba. Selecione o arquivo novamente para restaurar.";
         return;
       }
-      localStorage.setItem(chaveFicha, restauracao.versao);
+      gravarCatalogo(lerCatalogo(restauracao.versao));
     } catch {
       avisoRestauracao.textContent = "Não foi possível gravar o backup. Os dados atuais foram preservados. Verifique o acesso ao armazenamento e o espaço disponível.";
       return;

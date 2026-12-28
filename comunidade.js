@@ -18,7 +18,7 @@
   let catalogo = null;
   try { catalogo = lerCatalogo(); } catch { catalogo = null; }
   const nomePreferido = catalogo?.preferencias?.nomePreferido?.trim() ||
-    localStorage.getItem("periodx.nomePreferido")?.trim() || "Você";
+    localStorage.getItem(chaveNomePreferido)?.trim() || "Você";
 
   const AMIGOS_EXEMPLO = [
     { nome: "Marcos", iniciais: "MC" }, { nome: "Rafa", iniciais: "RA" },

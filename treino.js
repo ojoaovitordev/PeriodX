@@ -62,9 +62,7 @@ function persistirCatalogo(atualizado) {
       mostrarFalha("A ficha salva mudou em outra aba. Recarregue a página para usar a versão mais recente.");
       return false;
     }
-    const versao = JSON.stringify(atualizado);
-    lerCatalogo(versao);
-    localStorage.setItem(chaveFicha, versao);
+    const versao = gravarCatalogo(atualizado);
     catalogo = atualizado;
     ultimoSalvo = versao;
     avisoSave.hidden = true;
@@ -342,22 +340,8 @@ function atualizarAcoesSeries() {
   botaoAdicionar.disabled = false;
 }
 
-function serieConcluida(serie) {
-  return serie.concluida && campoValido("carga", serie.carga) && campoValido("reps", serie.reps);
-}
-
 function calcularTotais() {
-  let volume = 0;
-  let quantidade = 0;
-  for (const exercicio of exercicios) {
-    for (const serie of exercicio.series) {
-      if (serieConcluida(serie)) {
-        quantidade++;
-        volume += Number(serie.carga.replace(",", ".")) * Number(serie.reps);
-      }
-    }
-  }
-  return { volume, quantidade };
+  return totaisDaSessao(exercicios);
 }
 
 function atualizarVolume() {
@@ -768,7 +752,7 @@ botaoVoltar.addEventListener("click", () => {
 botaoIniciar.disabled = exercicios.length === 0;
 
 function finalizarTreino() {
-  const { volume, quantidade } = calcularTotais();
+  const { quantidade } = calcularTotais();
   if (!quantidade || areaSessao.hidden) return;
   if (opcoesSessao.open) {
     opcoesSessao.open = false;
@@ -777,35 +761,7 @@ function finalizarTreino() {
   if (!window.confirm("Finalizar o treino? Apenas as séries marcadas como concluídas serão guardadas. Os campos de hoje ficarão vazios para a próxima sessão.")) return;
 
   const fim = Date.now();
-  const { cronometros, ...fichaSemCronometros } = estado;
-  const encerrados = finalizarCronometros(cronometros, fim, preferenciasAtuais().modo);
-  const registros = [];
-  for (const ex of exercicios) {
-    const series = [];
-    ex.series.forEach((s, indice) => {
-      if (serieConcluida(s)) series.push({ numero: indice + 1, carga: s.carga.trim().replace(".", ","), reps: Number(s.reps) });
-    });
-    if (series.length) {
-      const registro = { id: ex.id, nome: ex.nome, series };
-      if (ex.guiaId) registro.guiaId = ex.guiaId;
-      registros.push(registro);
-    }
-  }
-  const sessao = {
-    nome: estado.nome,
-    fim: new Date(fim).toISOString(),
-    ...resumoTempo(encerrados, fim, preferenciasAtuais().tolerancia),
-    volume,
-    exercicios: registros
-  };
-  // Grava o histórico e a ficha limpa juntos. Em caso de falha, a sessão continua aberta.
-  const proximaFicha = aplicarPlanoAposSessao({
-    ...fichaSemCronometros,
-    atual: null,
-    historico: [...(estado.historico || []), sessao],
-    exercicios: exercicios.map(ex => ({ ...ex, series: ex.series.map(criarSerie) }))
-  });
-  if (proximaFicha.etapa) proximaFicha.avancar = true;
+  const proximaFicha = encerrarFicha(estado, preferenciasAtuais(), fim, crypto.randomUUID());
   if (!salvar(proximaFicha)) {
     irAte(avisoSave);
     return;
@@ -813,7 +769,7 @@ function finalizarTreino() {
   estado = proximaFicha;
   exercicios = estado.exercicios;
   // Sessão finalizada entra na fila de envio; sem conta ou sem rede, fica local.
-  if (typeof sincronizarAgora === "function") sincronizarAgora().catch(() => {});
+  if (typeof sincronizarAgora === "function") sincronizarAgora();
   ocultarSessao();
   atualizarFicha();
   document.querySelector("#detalhes-historico").open = true;

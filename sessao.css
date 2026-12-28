@@ -263,3 +263,12 @@ html[data-tema="claro"] .volume-exercicio strong { color: #4d7c00; }
 @media (min-width: 48rem) {
   .cartao-exercicio { grid-template-columns: minmax(0, 1fr); }
 }
+
+#escolher-exercicio { flex-wrap: wrap; font-size: .875rem; }
+#andamento-series { margin-left: auto; font-size: .8rem; color: var(--secundario); }
+#lista-atalhos { display: grid; gap: .5rem; margin: .85rem 0 0; padding: 0; list-style: none; }
+#lista-atalhos .botao { width: 100%; text-align: left; justify-content: space-between; }
+#lista-atalhos span:first-child { overflow-wrap: anywhere; }
+#lista-atalhos span:last-child { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+#lista-atalhos [aria-current] { border-color: var(--lima); }
+#usar-referencia { width: 100%; font-size: .8125rem; background: transparent; }

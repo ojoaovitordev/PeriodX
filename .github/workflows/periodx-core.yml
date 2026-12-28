@@ -1,7 +1,7 @@
 name: PeriodX core
 on:
   pull_request:
-    branches: [main]
+    branches: [main, refactor/core-architecture]
 permissions:
   contents: read
 jobs:
@@ -31,5 +31,6 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npx --no-install playwright install --with-deps chromium webkit
+      - run: node scripts/testar-atalhos.cjs
       - run: node scripts/testar-perfis.cjs
       - run: npm run test:tempo

@@ -6,6 +6,10 @@
 const chaveSessaoConta = "periodx.conta.v1";
 const chaveFilaEnvio = "periodx.fila.v1";
 const chaveImportado = "periodx.contaImportado.v1";
+// Recusar a junção inicial não desliga a sincronização: guarda desde quando
+// esta conta está logada neste aparelho; treinos finalizados depois disso
+// sobem normalmente, os antigos só sobem se a pessoa juntar depois.
+const chaveSyncDesde = "periodx.contaSyncDesde.v1";
 
 // ---------- lógica pura (testável sem navegador) ----------
 
@@ -110,6 +114,33 @@ function itensDaSincronizacao(linhas) {
     ...linhas.personalizados.map(linha => ({ tabela: "personalizados", linha })),
     ...linhas.sessoes.map(linha => ({ tabela: "sessoes", linha }))
   ];
+}
+
+// Sem a junção inicial: sobem fichas/personalizados (estrutura, idempotente)
+// e só as sessões finalizadas depois do login neste aparelho.
+function itensSincronizacaoParcial(linhas, desdeIso) {
+  const desde = Date.parse(desdeIso ?? "");
+  return [
+    ...linhas.fichas.map(linha => ({ tabela: "fichas", linha })),
+    ...linhas.personalizados.map(linha => ({ tabela: "personalizados", linha })),
+    ...linhas.sessoes
+      .filter(linha => Number.isFinite(desde) && Date.parse(linha.fim) > desde)
+      .map(linha => ({ tabela: "sessoes", linha }))
+  ];
+}
+
+function rotuloEstadoSync(estado, pendentes = 0) {
+  if (estado === "parcial") return pendentes
+    ? `Treinos novos sincronizam; ${pendentes} item(ns) aguardando envio. Os antigos deste aparelho ainda não foram juntados — toque em Sincronizar agora para juntar.`
+    : "Treinos novos sincronizam. Os antigos deste aparelho ainda não foram juntados — toque em Sincronizar agora para juntar.";
+  const rotulos = {
+    local: "Sem conta: seus dados estão só neste aparelho.",
+    sincronizando: "Sincronizando com a sua conta…",
+    sincronizado: "Sincronização ativa — seu histórico fica salvo na conta.",
+    aguardando: "Aguardando conexão — seus dados estão salvos neste aparelho.",
+    erro: "Erro ao sincronizar — seus dados estão salvos neste aparelho."
+  };
+  return rotulos[estado] ?? rotulos.local;
 }
 
 // Junta o que veio do servidor no catálogo local sem apagar nada local:
@@ -254,15 +285,24 @@ function salvarFila(fila) {
   localStorage.setItem(chaveFilaEnvio, JSON.stringify(fila));
 }
 
-let estadoSync = "local"; // local | sincronizado | aguardando | erro
+let estadoSync = "local"; // local | sincronizando | sincronizado | parcial | aguardando | erro
 function mostrarEstadoSync() {
-  const rotulos = {
-    local: "Sem conta: seus dados estão só neste aparelho.",
-    sincronizado: "Sincronização ativa — seu histórico fica salvo na conta.",
-    aguardando: "Aguardando conexão — seus dados estão salvos neste aparelho.",
-    erro: "Erro ao sincronizar — seus dados estão salvos neste aparelho."
-  };
-  for (const el of document.querySelectorAll("[data-estado-sync]")) el.textContent = rotulos[estadoSync];
+  const texto = rotuloEstadoSync(estadoSync, lerFila().length);
+  for (const el of document.querySelectorAll("[data-estado-sync]")) el.textContent = texto;
+}
+
+function lerSyncDesde(userId) {
+  try {
+    const salvo = JSON.parse(localStorage.getItem(chaveSyncDesde));
+    return salvo?.userId === userId ? salvo.desde : null;
+  } catch { return null; }
+}
+
+function marcarSyncDesde(userId, desdeIso = new Date().toISOString()) {
+  if (!lerSyncDesde(userId)) {
+    localStorage.setItem(chaveSyncDesde, JSON.stringify({ userId, desde: desdeIso }));
+  }
+  return lerSyncDesde(userId);
 }
 
 async function enviarFila() {
@@ -270,7 +310,11 @@ async function enviarFila() {
   const sessao = await sessaoValida();
   if (!sessao) { estadoSync = "local"; mostrarEstadoSync(); return; }
   let fila = lerFila();
-  if (!fila.length) { estadoSync = "sincronizado"; mostrarEstadoSync(); return; }
+  if (!fila.length) {
+    if (estadoSync !== "parcial") estadoSync = "sincronizado";
+    mostrarEstadoSync();
+    return 0;
+  }
   estadoSync = "aguardando"; mostrarEstadoSync();
   const restantes = [];
   for (const item of fila) {
@@ -289,27 +333,52 @@ async function enviarFila() {
     }
   }
   salvarFila(restantes);
-  if (!restantes.length) estadoSync = "sincronizado";
+  if (!restantes.length && estadoSync !== "parcial") estadoSync = "sincronizado";
   mostrarEstadoSync();
+  return restantes.length;
 }
 
-// Enfileira o catálogo atual inteiro (upserts idempotentes) e tenta enviar.
-// Chamado ao abrir, ao voltar a rede e ao finalizar treino.
-async function sincronizarAgora() {
+// Sincroniza nos dois sentidos ao abrir (e ao voltar a rede/aba):
+// - junção inicial feita: baixa e mescla o remoto, depois sobe o catálogo;
+// - junção recusada/pendente: sobe só treinos novos (desde o login),
+//   sem baixar nem apagar nada; o botão Sincronizar agora junta tudo.
+let sincronizando = null;
+function sincronizarAgora() {
+  if (sincronizando) return sincronizando;
+  sincronizando = sincronizarDeVerdade().finally(() => { sincronizando = null; });
+  return sincronizando;
+}
+
+async function sincronizarDeVerdade() {
   if (!contaConfigurada()) return;
   const sessao = await sessaoValida();
   if (!sessao) { estadoSync = "local"; mostrarEstadoSync(); return; }
-  if (localStorage.getItem(chaveImportado) !== sessao.user.id) return; // importação ainda não confirmada
+  const juntado = localStorage.getItem(chaveImportado) === sessao.user.id;
+  estadoSync = "sincronizando"; mostrarEstadoSync();
+  if (juntado) {
+    try {
+      await baixarEMesclar(sessao);
+    } catch (erro) {
+      estadoSync = erro.status ? "erro" : "aguardando";
+      mostrarEstadoSync();
+      return;
+    }
+  }
   let catalogo = null;
   try { catalogo = lerCatalogo(); } catch { /* catálogo inválido não sobe */ }
   if (catalogo) {
+    const linhas = linhasDoCatalogo(catalogo, sessao.user.id);
+    const itens = juntado
+      ? itensDaSincronizacao(linhas)
+      : itensSincronizacaoParcial(linhas, marcarSyncDesde(sessao.user.id));
     let fila = lerFila();
-    for (const item of itensDaSincronizacao(linhasDoCatalogo(catalogo, sessao.user.id))) {
-      fila = enfileirar(fila, item);
-    }
+    for (const item of itens) fila = enfileirar(fila, item);
     salvarFila(fila);
   }
+  if (!juntado) estadoSync = "parcial";
   await enviarFila();
+  if (!juntado && estadoSync !== "erro") estadoSync = "parcial";
+  mostrarEstadoSync();
 }
 
 async function buscarRemoto(sessao) {
@@ -323,11 +392,12 @@ async function buscarRemoto(sessao) {
   return { preferencias: preferencias[0] ?? null, fichas, sessoes, personalizados };
 }
 
-async function importarEDevolver(sessao) {
+async function baixarEMesclar(sessao) {
   const remoto = await buscarRemoto(sessao);
   let catalogo = null;
   try { catalogo = lerCatalogo(); } catch { /* segue sem local */ }
-  const { catalogo: mesclado } = mesclarRemoto(catalogo, remoto);
+  const { catalogo: mesclado, sessoesNovas } = mesclarRemoto(catalogo, remoto);
+  const mudou = sessoesNovas > 0 || mesclado.treinos.length !== (catalogo?.treinos?.length ?? 0);
   if (mesclado.treinos.length) {
     localStorage.setItem(chaveFicha, JSON.stringify(validarCatalogo(mesclado)));
     if (mesclado.preferencias?.nomePreferido) {
@@ -338,9 +408,15 @@ async function importarEDevolver(sessao) {
       if (typeof aplicarTema === "function") aplicarTema(mesclado.preferencias.tema);
     }
   }
+  if (mudou) window.dispatchEvent(new Event("periodx:catalogo-restaurado"));
+  return mesclado;
+}
+
+async function importarEDevolver(sessao) {
+  await baixarEMesclar(sessao);
   localStorage.setItem(chaveImportado, sessao.user.id);
+  localStorage.removeItem(chaveSyncDesde);
   await sincronizarAgora();
-  window.dispatchEvent(new Event("periodx:catalogo-restaurado"));
 }
 
 if (typeof document !== "undefined") {
@@ -348,6 +424,9 @@ if (typeof document !== "undefined") {
     mostrarEstadoSync();
     sincronizarAgora().catch(() => {});
     window.addEventListener("online", () => sincronizarAgora().catch(() => {}));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") sincronizarAgora().catch(() => {});
+    });
     montarTelaConta();
   });
 }
@@ -463,15 +542,16 @@ function montarTelaConta() {
     deslogada.hidden = !!sessao;
     logada.hidden = !sessao;
     if (sessao) emailLogado.textContent = sessao.user.email;
-    // Logado nunca mostra o texto de "sem conta": sem fila pendente conhecida,
-    // o estado inicial de quem tem sessão é sincronização ativa.
+    // Status honesto: logado sem junção inicial é parcial, nunca "ativa" cheia.
     if (!sessao) estadoSync = "local";
-    else if (estadoSync === "local") estadoSync = "sincronizado";
+    else if (localStorage.getItem(chaveImportado) !== sessao.user.id) estadoSync = "parcial";
+    else if (estadoSync === "local") estadoSync = "sincronizando";
     mostrarEstadoSync();
   }
 
   async function depoisDeEntrar(sessao) {
     salvarSessaoConta(sessao);
+    marcarSyncDesde(sessao.user.id);
     tela.close();
     await atualizar();
     if (localStorage.getItem(chaveImportado) === sessao.user.id) {
@@ -493,7 +573,8 @@ function montarTelaConta() {
       await importarEDevolver(sessao);
       aviso.textContent = "Conta conectada e dados sincronizados.";
     } else {
-      aviso.textContent = "Conta conectada. A importação pode ser feita depois, saindo e entrando de novo.";
+      aviso.textContent = "Conta conectada. Treinos novos já sincronizam; para juntar os antigos, toque em Sincronizar agora.";
+      await sincronizarAgora();
     }
   }
 
@@ -544,6 +625,21 @@ function montarTelaConta() {
     }
   });
 
+  area.querySelector("#conta-sincronizar")?.addEventListener("click", async () => {
+    const sessao = await sessaoValida();
+    if (!sessao) { aviso.textContent = "Entre na conta para sincronizar."; return; }
+    aviso.textContent = "Sincronizando…";
+    try {
+      await importarEDevolver(sessao);
+      aviso.textContent = estadoSync === "sincronizado"
+        ? "Tudo sincronizado com a sua conta."
+        : "Sincronização em andamento; o que faltar sobe quando houver conexão.";
+    } catch {
+      aviso.textContent = "Não deu para sincronizar agora. Seus dados seguem neste aparelho.";
+    }
+    await atualizar();
+  });
+
   area.querySelector("#conta-sair").addEventListener("click", async () => {
     const sessao = lerSessaoConta();
     if (sessao) {
@@ -551,6 +647,7 @@ function montarTelaConta() {
     }
     salvarSessaoConta(null);
     localStorage.removeItem(chaveImportado);
+    localStorage.removeItem(chaveSyncDesde);
     estadoSync = "local";
     aviso.textContent = "Você saiu. Os dados continuam neste aparelho.";
     await atualizar();
@@ -564,6 +661,7 @@ function montarTelaConta() {
       await chamarSupabase("/rest/v1/rpc/excluir_minha_conta", { metodo: "POST", token: sessao.access_token, corpo: {} });
       salvarSessaoConta(null);
       localStorage.removeItem(chaveImportado);
+    localStorage.removeItem(chaveSyncDesde);
       salvarFila([]);
       estadoSync = "local";
       aviso.textContent = "Conta excluída do servidor. Os dados deste aparelho foram mantidos.";

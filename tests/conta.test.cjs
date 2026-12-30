@@ -121,3 +121,37 @@ test('erro de conta mostra o motivo real em português simples', () => {
     'Muitas tentativas seguidas. Aguarde um pouco e tente de novo.');
   assert.match(msg({ message: 'Failed to fetch' }, 'entrar'), /Sem conexão/);
 });
+
+test('junção recusada: só sessões depois do login sobem, antigos ficam', () => {
+  const cat = catalogo();
+  cat.treinos[0].historico.push({
+    nome: 'A: Peito', fim: '2026-12-29T20:00:00.000Z', volume: 4645, duracaoMs: 4440000, exercicios: []
+  });
+  const linhas = run(`linhasDoCatalogo(${JSON.stringify(cat)}, 'u1')`);
+  const itens = run(`itensSincronizacaoParcial(${JSON.stringify(linhas)}, '2026-12-28T12:00:00.000Z')`);
+  const sessoes = itens.filter(i => i.tabela === 'sessoes');
+  assert.equal(sessoes.length, 1);
+  assert.equal(sessoes[0].linha.fim, '2026-12-29T20:00:00.000Z');
+  assert.equal(itens.some(i => i.tabela === 'fichas'), true); // estrutura p/ FK
+  assert.equal(itens.some(i => i.tabela === 'preferencias'), false);
+  // Sem marco de login, nenhuma sessão antiga sobe por engano.
+  assert.equal(run(`itensSincronizacaoParcial(${JSON.stringify(linhas)}, null)`)
+    .filter(i => i.tabela === 'sessoes').length, 0);
+});
+
+test('status honesto: parcial nunca diz sincronização ativa cheia', () => {
+  assert.match(run(`rotuloEstadoSync('parcial', 0)`), /ainda não foram juntados/);
+  assert.match(run(`rotuloEstadoSync('parcial', 3)`), /3 item/);
+  assert.match(run(`rotuloEstadoSync('sincronizado', 0)`), /Sincronização ativa/);
+});
+
+test('todas as abas carregam sincronização (e cronometros antes de ficha)', () => {
+  for (const pagina of ['index.html', 'treino.html', 'progressao.html', 'comunidade.html', 'periodizacao.html']) {
+    const html = fs.readFileSync(path.join(raiz, pagina), 'utf8');
+    assert.match(html, /conta-config\.js/, pagina);
+    assert.match(html, /conta\.js/, pagina);
+    assert.ok(html.indexOf('cronometros.js') < html.indexOf('ficha.js'), pagina);
+  }
+  const index = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+  assert.match(index, /id="conta-sincronizar"/);
+});
